@@ -168,14 +168,30 @@ internal sealed class DocChaveNfe() : RegraBase("EFD.DOC.004", Severidade.Alerta
     public override ResultadoRegra Executar(ContextoValidacao contexto)
     {
         var empresa = contexto.Campo(contexto.Documento.Records[0], "CNPJ");
-        var participantes = contexto.Registros("0150").ToDictionary(registro => contexto.Campo(registro, "COD_PART") ?? "", registro => contexto.Campo(registro, "CNPJ"), StringComparer.Ordinal);
+        // 0150 é filho do 0140: o mesmo COD_PART se repete entre estabelecimentos (e pode repetir no mesmo).
+        // Chave (CNPJ do 0140, COD_PART); o primeiro cadastro vale. Sem estabelecimento, só um CNPJ inequívoco no arquivo.
+        var porEstabelecimento = new Dictionary<(string Estabelecimento, string Participante), string?>();
+        foreach (var participante in contexto.Registros("0150"))
+        {
+            var estabelecimento = contexto.Pai(participante) is { Code: "0140" } pai ? contexto.Campo(pai, "CNPJ") ?? "" : "";
+            porEstabelecimento.TryAdd((estabelecimento, contexto.Campo(participante, "COD_PART") ?? ""), contexto.Campo(participante, "CNPJ"));
+        }
+        var inequivocos = contexto.Registros("0150")
+            .GroupBy(registro => contexto.Campo(registro, "COD_PART") ?? "", StringComparer.Ordinal)
+            .Select(grupo => (Codigo: grupo.Key, Cnpjs: grupo.Select(registro => contexto.Campo(registro, "CNPJ")).Where(cnpj => !string.IsNullOrEmpty(cnpj)).Distinct(StringComparer.Ordinal).ToArray()))
+            .Where(item => item.Cnpjs.Length == 1)
+            .ToDictionary(item => item.Codigo, item => item.Cnpjs[0], StringComparer.Ordinal);
         var ocorrencias = new List<Ocorrencia>();
         foreach (var documento in contexto.Registros("C100"))
         {
             if (contexto.Campo(documento, "CHV_NFE") is not { Length: > 0 } chave) { continue; }
             if (!DigitoVerificador.ChaveNfe(chave)) { ocorrencias.Add(Nova("Chave da NF-e com dígito verificador inválido.", documento, "CHV_NFE", "chave válida", chave)); continue; }
-            var emitente = contexto.Campo(documento, "IND_EMIT") == "0" ? empresa
-                : participantes.GetValueOrDefault(contexto.Campo(documento, "COD_PART") ?? "");
+            // C100 é filho do C010: emissão própria usa o CNPJ do estabelecimento (filial), não só o da matriz no 0000.
+            var estabelecimento = contexto.Pai(documento) is { Code: "C010" } c010 ? contexto.Campo(c010, "CNPJ") : null;
+            var codigoParticipante = contexto.Campo(documento, "COD_PART") ?? "";
+            var emitente = contexto.Campo(documento, "IND_EMIT") == "0" ? estabelecimento is { Length: 14 } ? estabelecimento : empresa
+                : porEstabelecimento.TryGetValue((estabelecimento ?? "", codigoParticipante), out var cnpj) ? cnpj
+                : inequivocos.GetValueOrDefault(codigoParticipante);
             if (emitente is { Length: 14 } && chave[6..20] != emitente) { ocorrencias.Add(Nova("CNPJ da chave difere do emitente do documento.", documento, "CHV_NFE", emitente, chave[6..20])); }
             if (chave[20..22] != contexto.Campo(documento, "COD_MOD")) { ocorrencias.Add(Nova("Modelo na chave difere de COD_MOD.", documento, "CHV_NFE", contexto.Campo(documento, "COD_MOD"), chave[20..22])); }
             if (int.TryParse(contexto.Campo(documento, "NUM_DOC"), out var numero) && int.Parse(chave[25..34], System.Globalization.CultureInfo.InvariantCulture) != numero)

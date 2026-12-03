@@ -21,6 +21,22 @@ public sealed class RegrasCatalogoTests
         Assert.Equal(39, resultado.Executed.Length);
     }
 
+    /// <summary>
+    /// 0150 repetido (mesmo COD_PART no mesmo 0140 ou em outro estabelecimento) não derruba a análise; DOC.004 usa o
+    /// participante do estabelecimento do C010 e não acusa a chave correta.
+    /// </summary>
+    [Theory, Trait("Category", "Unit")]
+    [InlineData("|0150|FOR001|FORNECEDOR SINTETICO LTDA|01058|96007788000137|||3550308||RUA DO ESTOQUE|300||BRAS|")]
+    [InlineData("|0140||FILIAL SINTETICA|98001234000239|SP||3550308|||\r\n|0150|FOR001|OUTRO FORNECEDOR|01058|11222333000181|||3550308||RUA|1||CENTRO|")]
+    public async Task ParticipanteRepetidoNaoQuebraChaveNfe(string inserir)
+    {
+        var linhas = Encoding.Latin1.GetString(AnalysisFixtures.Sample).Split("\r\n").ToList();
+        linhas.Insert(linhas.FindIndex(linha => linha.StartsWith("|0150|FOR001|", StringComparison.Ordinal)) + 1, inserir);
+        var resultado = await Validar(Encoding.Latin1.GetBytes(string.Join("\r\n", linhas)));
+        Assert.Contains("EFD.DOC.004", resultado.Executed);
+        Assert.DoesNotContain(resultado.Findings, item => item.RuleCode == "EFD.DOC.004");
+    }
+
     /// <summary>Cada variante produz ocorrência da regra-alvo, com a severidade do catálogo.</summary>
     [Theory, Trait("Category", "Unit")]
     [InlineData("0000:COD_VER=005", "EFD.0000.001")]
