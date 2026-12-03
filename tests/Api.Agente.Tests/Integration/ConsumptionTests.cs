@@ -22,7 +22,7 @@ public sealed class ConsumptionTests
         var clock = new Clock();
         var ledger = new PostgresAnalysisLedger(Options.Create(database.Options), clock);
         var identity = AnalysisFixtures.Identity;
-        await ledger.StartAsync(identity, Token);
+        await ledger.StartAsync(identity, OperationTypes.Analise, Token);
         var unknown = await ledger.BeginAttemptAsync(identity, "synthetic-model", "parecer-v1", Token);
         await ledger.FinishAttemptAsync(unknown, "timeout", null, null, Token);
         var known = await ledger.BeginAttemptAsync(identity, "synthetic-model", "parecer-v1", Token);
@@ -32,8 +32,11 @@ public sealed class ConsumptionTests
         var price = new LlmPrice(0.4m, 0.1m, 1.6m, "USD", "synthetic-table", "v-test");
         await ledger.FinishAttemptAsync(priced, "succeeded", usage, price.Estimate(usage), Token);
         await ledger.CompleteAsync(identity, "partial", null, Token);
-        var attempts = await ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, Token);
+        var attempts = await ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, OperationTypes.Analise, Token);
         Assert.Equal(3, attempts.Length);
+        // Execução de análise não aparece no consumo de pesquisas (tipo faz parte do isolamento).
+        Assert.Equal("EXECUTION_NOT_FOUND", (await Assert.ThrowsAsync<AnalysisException>(() =>
+            ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, OperationTypes.Pesquisa, Token))).Code);
         var cost = attempts.Single(attempt => attempt.AttemptId == priced);
         Assert.Equal((1.08m, "USD", "synthetic-table", "v-test", 400_000L),
             (cost.EstimatedCost!.Value, cost.EstimatedCurrency, cost.PriceReference, cost.PriceVersion, cost.CachedInputTokens!.Value));
@@ -43,15 +46,15 @@ public sealed class ConsumptionTests
         Assert.All(attempts.Where(attempt => attempt.AttemptId != priced), attempt => { Assert.Null(attempt.EstimatedCost); Assert.Null(attempt.ProviderReportedCost); Assert.Null(attempt.Currency); });
         foreach (var owner in new[] { ("other-user", identity.OrganizationId), (identity.PrincipalId, "other-org"), (identity.PrincipalId, (string?)null) })
         {
-            Assert.Equal("EXECUTION_NOT_FOUND", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.ReadAsync(identity.ExecutionId, owner.Item1, owner.Item2, Token))).Code);
+            Assert.Equal("EXECUTION_NOT_FOUND", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.ReadAsync(identity.ExecutionId, owner.Item1, owner.Item2, OperationTypes.Analise, Token))).Code);
         }
         Assert.Equal("EXECUTION_NOT_AVAILABLE", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.BeginAttemptAsync(identity, "synthetic", "v1", Token))).Code);
         clock.Now = clock.Now.AddDays(2).AddSeconds(1);
-        Assert.Empty(await ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, Token));
+        Assert.Empty(await ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, OperationTypes.Analise, Token));
         clock.Now = clock.Now.AddDays(1);
-        Assert.Equal("EXECUTION_NOT_FOUND", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, Token))).Code);
+        Assert.Equal("EXECUTION_NOT_FOUND", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.ReadAsync(identity.ExecutionId, identity.PrincipalId, identity.OrganizationId, OperationTypes.Analise, Token))).Code);
         var fresh = AnalysisFixtures.Identity;
-        await ledger.StartAsync(fresh, Token);
+        await ledger.StartAsync(fresh, OperationTypes.Pesquisa, Token);
         // O lote não remove retenções ainda vigentes; pai aguarda todos os filhos expirados.
         var firstPurge = await AgentRetentionRunner.RunAsync(database.Options, clock, Token);
         Assert.Equal((1, 0), firstPurge);
@@ -59,7 +62,7 @@ public sealed class ConsumptionTests
         var secondPurge = await AgentRetentionRunner.RunAsync(database.Options, clock, Token);
         Assert.Equal((1, 1), secondPurge);
         Assert.Equal((0, 0), await AgentRetentionRunner.RunAsync(database.Options, clock, Token));
-        Assert.Empty(await ledger.ReadAsync(fresh.ExecutionId, fresh.PrincipalId, fresh.OrganizationId, Token));
+        Assert.Empty(await ledger.ReadAsync(fresh.ExecutionId, fresh.PrincipalId, fresh.OrganizationId, OperationTypes.Pesquisa, Token));
         await using var connection = new NpgsqlConnection(database.Options.ConnectionString);
         await connection.OpenAsync(Token);
         await using var command = new NpgsqlCommand("CREATE TABLE agente.forbidden(id int)", connection);
@@ -72,7 +75,7 @@ public sealed class ConsumptionTests
     public async Task MissingPolicyPreventsPersistence()
     {
         var ledger = new PostgresAnalysisLedger(Options.Create(new AgentDataOptions { TimeoutSeconds = 1 }), TimeProvider.System);
-        Assert.Equal("AUDIT_NOT_CONFIGURED", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.StartAsync(AnalysisFixtures.Identity, Token))).Code);
+        Assert.Equal("AUDIT_NOT_CONFIGURED", (await Assert.ThrowsAsync<AnalysisException>(() => ledger.StartAsync(AnalysisFixtures.Identity, OperationTypes.Analise, Token))).Code);
     }
 
     private sealed class Clock : TimeProvider

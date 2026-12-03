@@ -45,7 +45,7 @@ quando houver código correspondente, sem bibliotecas vazias.
 
 Os testes PODEM referenciar produção; produção NÃO DEVE referenciar testes.
 O SDK OpenAI será usado para embeddings nesta feature, sem geração de parecer.
-Api.Agente (feature 002) executará validadores SPED, consumirá MCP e usará IA OpenAI para interpretar resultados e redigir parecer com evidências. Semantic Kernel, A2A e memória seguem seus incrementos próprios.
+Api.Agente (feature 002) executa a análise de arquivo sem RAG e consome o MCP somente na pesquisa de conhecimento, em que a IA OpenAI responde com citações dos trechos (ADR 0005, 2026-12-02). Semantic Kernel, A2A e memória seguem seus incrementos próprios.
 Persistência e decisões relevantes seguem o ADR-0001 e os gates do plano.
 
 ## Clean Code e evolução ágil

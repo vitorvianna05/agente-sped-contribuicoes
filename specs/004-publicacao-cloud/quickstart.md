@@ -15,13 +15,13 @@ Ordem: Auth0 → Neon (+ migrações) → Render (RAG) → ingestão → Vercel 
    - **Api.RAG** — Identifier `https://api-rag.sped.demo`, RS256. Permissions: `knowledge.read`,
      `knowledge.ingest`, `knowledge.audit`. Em Settings, "Token Expiration" até 2592000 (30 dias).
    - **Api.Agente** — Identifier `https://api-agente.sped.demo`. Permissions: `analysis.execute`,
-     `analysis.diagnose`.
+     `analysis.search`, `analysis.diagnose`.
 3. Applications > Create Application > Machine to Machine:
    - **agente-para-rag** → autorizar em Api.RAG só `knowledge.read`. O token vira
      `KnowledgeMcp__BearerToken` da Vercel (passo 5).
    - **rag-admin** → autorizar em Api.RAG `knowledge.ingest` e `knowledge.audit`. O `sub` dos tokens
      é `<CLIENT_ID>@clients`; ele vai em `Authentication__CentralPermissionAssignments__0__PrincipalId`.
-   - **sofia-demo** → autorizar em Api.Agente `analysis.execute` (cliente de teste/SOFIA).
+   - **sofia-demo** → autorizar em Api.Agente `analysis.execute` e `analysis.search` (cliente de teste/SOFIA).
 4. Para obter um token (PowerShell; Client Secret digitado, não salvo em arquivo):
 
 ```powershell
@@ -89,17 +89,24 @@ Remove-Item Env:RAG_ACCESS_TOKEN
 
 ## 5. Teste ponta a ponta público (PC011)
 
+Endpoints da ADR 0005 da feature 002 (disponíveis após AG020–AG024). `$token` do sofia-demo com
+`analysis.execute` e `analysis.search` (audience https://api-agente.sped.demo).
+
 ```powershell
-# token do sofia-demo (audience https://api-agente.sped.demo)
-$sped = "|0000|006|0|||01012024|31012024|Empresa Sintetica|`r`n|9999|2|`r`n"
-$r = Invoke-RestMethod -Method Post -Uri 'https://<PROJETO>.vercel.app/api/v1/analises' -Headers @{ Authorization = "Bearer $token" } `
-  -ContentType 'text/plain; charset=iso-8859-1' -Body ([Text.Encoding]::Latin1.GetBytes($sped)) -TimeoutSec 180
-$r.status; $r.evidences | ForEach-Object { $_.location.physicalPages }
-Invoke-RestMethod -Uri "https://<PROJETO>.vercel.app/api/v1/analises/$($r.executionId)/consumo" -Headers @{ Authorization = "Bearer $token" }
+$h = @{ Authorization = "Bearer $token" }
+# Análise do arquivo de exemplo: só regras internas + resumo; não usa a RAG
+$a = Invoke-RestMethod -Method Post -Uri 'https://<PROJETO>.vercel.app/api/v1/analises' -Headers $h `
+  -ContentType 'text/plain; charset=iso-8859-1' -InFile tests/Api.Agente.Tests/Fixtures/Sped/efd-contribuicoes-sintetico-2024-01.txt -TimeoutSec 120
+$a.status; $a.findingCounts; $a.summary.text
+# Pesquisa no guia: RAG + resposta com citações
+$p = Invoke-RestMethod -Method Post -Uri 'https://<PROJETO>.vercel.app/api/v1/pesquisas' -Headers $h -ContentType 'application/json' `
+  -Body '{"pergunta":"Como informar DT_INI e DT_FIN no registro 0000?"}' -TimeoutSec 180
+$p.status; $p.answer; $p.citations | ForEach-Object { $_.physicalPages }
+Invoke-RestMethod -Uri "https://<PROJETO>.vercel.app/api/v1/pesquisas/$($p.executionId)/consumo" -Headers $h
 ```
 
-Esperado: `partial`, evidências das p.67/68 e 416/420, parecer com referências e custo estimado.
-A primeira chamada pode demorar (Render e Neon acordando). Conferir nos logs das duas
+Esperado: análise sem nenhum `erro` no exemplo; pesquisa `answered` citando p.66/67 com custo
+estimado. A primeira pesquisa pode demorar (Render e Neon acordando). Conferir nos logs das duas
 plataformas que não aparecem tokens, chaves, nomes ou conteúdo do arquivo.
 
 ## 6. Rollback e rotação (PC012)

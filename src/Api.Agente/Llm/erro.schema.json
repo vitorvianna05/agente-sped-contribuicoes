@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "summary": { "type": "string" },
+    "probableCause": { "type": "string" },
+    "impact": { "type": "string" },
+    "steps": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["summary", "probableCause", "impact", "steps"]
+}

@@ -1,5 +1,9 @@
 # Leitura estrutural SPED — contrato v1
 
+> **2026-12-02 (ADR 0005):** o endpoint `POST /api/v1/sped/leitura` deixa de ser público; o leitor
+> continua como primeira etapa da [análise de arquivo](analise-arquivo.md) e seus códigos de ocorrência
+> estão mapeados no [catálogo de regras](catalogo-regras.md). O texto abaixo descreve o contrato v1 histórico.
+
 POST `/api/v1/sped/leitura` na Api.Agente. Permissão analysis.execute; HTTPS e controles do
 serviço. Recebe o arquivo texto diretamente no corpo, sem JSON, caminho local ou multipart.
 Tipos: text/plain (charset omitido ou ISO-8859-1/latin1/latin-1) e application/octet-stream.

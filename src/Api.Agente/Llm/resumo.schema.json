@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "text": { "type": "string" },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ruleCode": { "type": "string" },
+          "lineNumbers": { "type": "array", "items": { "type": "integer" } }
+        },
+        "required": ["ruleCode", "lineNumbers"]
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["text", "highlights", "limitations"]
+}

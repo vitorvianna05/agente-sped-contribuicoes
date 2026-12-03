@@ -63,6 +63,11 @@ O exemplo Development da Api.Agente traz, apenas para desenvolvimento:
   `EFD-Contribuicoes` / `1.35`, igual à aplicabilidade do Guia Prático na RAG. Os códigos e
   períodos cobertos pelo guia 1.35 ainda precisam de decisão fiscal; trocar quando definidos.
 - `Limits:TimeoutSeconds` 120: a análise faz busca, até 5 resoluções MCP e até 2 tentativas do LLM.
+- Endpoints principais (feature 002, ADR 0005): `POST /api/v1/analises` (arquivo bruto Latin-1;
+  `?resumo=false` dispensa o LLM) e `POST /api/v1/pesquisas` (JSON `{"pergunta": "..."}`; contexto padrão
+  `Pesquisa:TipoDocumentoPadrao`/`VersaoLayoutPadrao` = EFD-Contribuicoes/1.35). `Validacao:MaxOcorrencias`,
+  `Validacao:MaxOcorrenciasResumo` e `Validacao:Regras:<codigo>:Ativa` controlam o catálogo. Após atualizar
+  o código, reaplicar `--migrate-agent` (migração 0003: tipo de operação).
 - `Cors:AllowedOrigins` vazio: sem CORS (a SOFIA backend não precisa). Para um frontend no
   navegador, listar a origem exata (`http://localhost:4200` em Development; HTTPS nos demais).
   `Transport:TrustedProxies`/`TrustedNetworks` vazios: `X-Forwarded-*` ignorados; preencher só
@@ -72,7 +77,7 @@ Publicação de demonstração (Vercel/Render/Neon/Auth0): feature 004 em
 `specs/004-publicacao-cloud/` (Dockerfiles, variáveis em `deploy/`, CI e roteiro). A Api.RAG
 também aceita `Transport:TrustedProxies`/`TrustedNetworks`, vazios no exemplo local.
 - `Llm:Pricing`: tabela pública do gpt-4.1-mini (US$ 0,40 input / 0,10 cache / 1,60 output por
-  milhão). Cada tentativa grava o custo estimado; `GET /api/v1/analises/{id}/consumo` mostra
+  milhão). Cada tentativa grava o custo estimado; `GET /api/v1/analises/{id}/consumo` (e, após AG023, `/api/v1/pesquisas/{id}/consumo`) mostra
   tokens (inclusive em cache), custo, referência e versão da tabela (ADR 0004 da feature 002).
   Sem preços, o custo fica nulo. Arquivo local anterior a essa seção: copiar o bloco do exemplo.
 
@@ -147,7 +152,7 @@ https://localhost:60994/openapi/v1.json. Fora de Development nada é registrado.
 | --- | --- |
 | `OpenAI:ApiKey` | Chave do cliente de embeddings. Prevalece `Embeddings:ApiKey` se também definida; valores diferentes falham no startup. |
 | `OpenAI:EmbeddingModel` | Preenche `Embeddings:Model` (`text-embedding-3-small`, 1536 dimensões). Deve coincidir com `EmbeddingModel` do perfil. |
-| `OpenAI:ChatModel` | `gpt-4.1-mini`. Apenas validado: o parecer pertence à Api.Agente; a Api.RAG não chama esse modelo. |
+| `OpenAI:ChatModel` | `gpt-4.1-mini`. Apenas validado: geração (resumo e resposta da pesquisa) pertence à Api.Agente; a Api.RAG não chama esse modelo. |
 | `OpenAI:Pricing` | `Currency` obrigatória quando há preços; valores não negativos por milhão de tokens. `Embedding:InputPerMillionTokens` gera o custo estimado em `rag.consumption_attempts` (`price_reference`/`price_version`; versão derivada dos valores quando `Version` é nulo). |
 
 `Processing:EmbeddingStageEnabled` aceita `null` (padrão): a etapa vetorial liga sozinha quando a

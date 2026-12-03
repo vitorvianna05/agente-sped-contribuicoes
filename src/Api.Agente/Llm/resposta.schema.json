@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "resposta": { "type": "string" },
+    "citacoes": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+    "evidenciaInsuficiente": { "type": "boolean" },
+    "limitacoes": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["resposta", "citacoes", "evidenciaInsuficiente", "limitacoes"]
+}

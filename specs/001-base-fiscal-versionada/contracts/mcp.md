@@ -107,8 +107,8 @@ A assinatura fiscal estende a referência: consulta + tipoDocumento + versaoLayo
 O cliente da referência, que envia apenas consulta e espera texto livre, precisa ser adaptado.
 O consumidor valida structuredContent ou a cópia JSON textual, confronta os dois se ambos
 existirem e rejeita divergência. Conteúdo TextContentBlock não é aceito como evidência se não
-obedecer ao schema e às invariantes. A futura Api.Agente usa esses trechos para o parecer
-OpenAI após as validações determinísticas; geração não ocorre nesta tool ou na Api.RAG.
+obedecer ao schema e às invariantes. A Api.Agente usa esses trechos na pesquisa de conhecimento
+(resposta com citações, feature 002, ADR 0005); geração não ocorre nesta tool ou na Api.RAG.
 
 Exemplo de arguments (placeholders técnicos, não versão oficial aprovada):
 

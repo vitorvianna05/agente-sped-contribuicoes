@@ -1,7 +1,8 @@
 # Contratos iniciais da Api.Agente — v1
 
 Data: 2026-11-10. Registro do incremento inicial de diagnóstico técnico. O contrato de leitura
-foi acrescentado em [parser-sped.md](parser-sped.md) e o de análise em [analysis-rest.md](analysis-rest.md).
+foi acrescentado em [parser-sped.md](parser-sped.md). Desde a ADR 0005 (2026-12-02) os endpoints principais são
+[análise de arquivo](analise-arquivo.md) e [pesquisa](pesquisa.md); o cliente MCP abaixo é usado somente pela pesquisa.
 Este diagnóstico não acrescenta regras fiscais ou declara layout suportado.
 
 ## HTTP disponível

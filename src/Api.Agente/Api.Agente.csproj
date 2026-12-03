@@ -13,8 +13,13 @@
     <PackageReference Include="Npgsql" />
     <InternalsVisibleTo Include="Api.Agente.Tests" />
     <EmbeddedResource Include="Infrastructure/Persistence/Migrations/*.sql" />
-    <EmbeddedResource Include="Llm/Prompts/parecer-v1.txt" LogicalName="Api.Agente.Parecer.Prompt.v1" />
-    <EmbeddedResource Include="Llm/parecer.schema.json" LogicalName="Api.Agente.Parecer.Schema.v1" />
+    <EmbeddedResource Include="Llm/Prompts/resumo-v1.txt" LogicalName="Api.Agente.Resumo.Prompt.v1" />
+    <EmbeddedResource Include="Llm/resumo.schema.json" LogicalName="Api.Agente.Resumo.Schema.v1" />
+    <EmbeddedResource Include="Llm/Prompts/resposta-v1.txt" LogicalName="Api.Agente.Resposta.Prompt.v1" />
+    <EmbeddedResource Include="Llm/resposta.schema.json" LogicalName="Api.Agente.Resposta.Schema.v1" />
+    <EmbeddedResource Include="Llm/Prompts/erro-v1.txt" LogicalName="Api.Agente.Erro.Prompt.v1" />
+    <EmbeddedResource Include="Llm/erro.schema.json" LogicalName="Api.Agente.Erro.Schema.v1" />
+    <EmbeddedResource Include="Validacao/Leiaute/efd-contribuicoes-006.json" LogicalName="Api.Agente.Leiaute.EfdContribuicoes006" />
     <EmbeddedResource Include="Mcp/Contracts/knowledge-v1.schema.json" LogicalName="Api.Agente.Knowledge.Schema.json" />
   </ItemGroup>
 </Project>

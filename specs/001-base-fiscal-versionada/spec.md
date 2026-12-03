@@ -24,8 +24,9 @@ pelo protocolo constitucional. Pendências: D04, D07, D12 e D11."
 
 Arquitetura alvo alinhada à Api.Conhecimento/Api.Atendimento da solução CorporativoAI
 indicada pelo usuário. Esta feature fornece embeddings dos manuais/consultas, recuperação
-semântica e servidor MCP. A Api.Agente consumirá as evidências para interpretar os resultados
-determinísticos e elaborar parecer com IA generativa, planejada na feature 002.
+semântica e servidor MCP. A Api.Agente consome as evidências no endpoint de pesquisa de
+conhecimento (resposta com citações), especificado na feature 002 (ADR 0005, 2026-12-02); a análise
+de arquivo não usa a RAG.
 O objetivo continua validar arquivos SPED Contribuições. Similaridade não aprova layouts,
 referências históricas não são descartadas e o LLM não substitui validadores obrigatórios.
 Essa revisão original foi documental. A implementação posterior está consolidada no plan.md
@@ -74,7 +75,7 @@ Desvio constitucional (§5 e Definition of Done de retenção/exclusão) registr
 
 ### Session 2026-11-05
 
-- Q: Qual função de IA além dos embeddings? → A: Interpretar os resultados das validações e elaborar o parecer com evidências, na Api.Agente consumidora MCP (feature 002).
+- Q: Qual função de IA além dos embeddings? → A: Interpretar os resultados das validações e elaborar o parecer com evidências, na Api.Agente consumidora MCP (feature 002). *Atualizado em 2026-12-02 (ADR 0005 da feature 002): a Api.Agente usa a RAG para responder perguntas com citações; a análise de arquivo é feita sem RAG.*
 - Diretriz: seguir o padrão funcional Api.Conhecimento/Api.Atendimento, preservando contexto fiscal, rastreabilidade e validações determinísticas.
 
 ### Session 2026-11-10

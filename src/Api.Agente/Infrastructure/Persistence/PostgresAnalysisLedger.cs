@@ -21,14 +21,15 @@ internal sealed class PostgresAnalysisLedger(IOptions<AgentDataOptions> configur
         catch (OperationCanceledException) when (token.IsCancellationRequested) { await connection.DisposeAsync(); throw; }
         catch { await connection.DisposeAsync(); throw new AnalysisException("AUDIT_UNAVAILABLE"); }
     }
-    public async Task StartAsync(ExecutionIdentity identity, CancellationToken token)
+    public async Task StartAsync(ExecutionIdentity identity, string operationType, CancellationToken token)
     {
-        if (identity.ExecutionId == Guid.Empty || string.IsNullOrWhiteSpace(identity.PrincipalId) || string.IsNullOrWhiteSpace(identity.CorrelationId))
+        if (identity.ExecutionId == Guid.Empty || string.IsNullOrWhiteSpace(identity.PrincipalId) || string.IsNullOrWhiteSpace(identity.CorrelationId) ||
+            operationType is not (OperationTypes.Analise or OperationTypes.Pesquisa))
         { throw new AnalysisException("IDENTITY_REQUIRED"); }
         await using var connection = await OpenAsync(token);
         await using var command = new NpgsqlCommand("""
-            INSERT INTO agente.executions(execution_id,principal_id,organization_id,correlation_id,state,error_code,started_at,finished_at,expires_at,policy_version,approval_reference)
-            VALUES (@id,@principal,@organization,@correlation,'running',NULL,@at,NULL,@expires,@policy,@approval)
+            INSERT INTO agente.executions(execution_id,principal_id,organization_id,correlation_id,state,error_code,started_at,finished_at,expires_at,policy_version,approval_reference,operation_type)
+            VALUES (@id,@principal,@organization,@correlation,'running',NULL,@at,NULL,@expires,@policy,@approval,@operation)
             """, connection);
         command.Parameters.AddWithValue("id", identity.ExecutionId);
         command.Parameters.AddWithValue("principal", identity.PrincipalId);
@@ -39,6 +40,30 @@ internal sealed class PostgresAnalysisLedger(IOptions<AgentDataOptions> configur
         command.Parameters.AddWithValue("expires", at.AddDays(Options.AuditDays!.Value));
         command.Parameters.AddWithValue("policy", Options.PolicyVersion!);
         command.Parameters.AddWithValue("approval", Options.ApprovalReference!);
+        command.Parameters.AddWithValue("operation", operationType);
+        await command.ExecuteNonQueryAsync(token);
+    }
+    public async Task EnsureStartedAsync(ExecutionIdentity identity, string operationType, CancellationToken token)
+    {
+        if (identity.ExecutionId == Guid.Empty || string.IsNullOrWhiteSpace(identity.PrincipalId) || string.IsNullOrWhiteSpace(identity.CorrelationId) ||
+            operationType is not (OperationTypes.Analise or OperationTypes.Pesquisa))
+        { throw new AnalysisException("IDENTITY_REQUIRED"); }
+        await using var connection = await OpenAsync(token);
+        await using var command = new NpgsqlCommand("""
+            INSERT INTO agente.executions(execution_id,principal_id,organization_id,correlation_id,state,error_code,started_at,finished_at,expires_at,policy_version,approval_reference,operation_type)
+            VALUES (@id,@principal,@organization,@correlation,'running',NULL,@at,NULL,@expires,@policy,@approval,@operation)
+            ON CONFLICT (execution_id) DO NOTHING
+            """, connection);
+        command.Parameters.AddWithValue("id", identity.ExecutionId);
+        command.Parameters.AddWithValue("principal", identity.PrincipalId);
+        Add(command, "organization", NpgsqlDbType.Text, identity.OrganizationId);
+        command.Parameters.AddWithValue("correlation", identity.CorrelationId);
+        var at = clock.GetUtcNow();
+        command.Parameters.AddWithValue("at", at);
+        command.Parameters.AddWithValue("expires", at.AddDays(Options.AuditDays!.Value));
+        command.Parameters.AddWithValue("policy", Options.PolicyVersion!);
+        command.Parameters.AddWithValue("approval", Options.ApprovalReference!);
+        command.Parameters.AddWithValue("operation", operationType);
         await command.ExecuteNonQueryAsync(token);
     }
     public async Task RecordKnowledgeAsync(ExecutionIdentity identity, KnowledgeTrace trace, CancellationToken token)
@@ -102,7 +127,7 @@ internal sealed class PostgresAnalysisLedger(IOptions<AgentDataOptions> configur
         Add(command, "code", NpgsqlDbType.Text, code); command.Parameters.AddWithValue("at", clock.GetUtcNow());
         if (await command.ExecuteNonQueryAsync(token) != 1) { throw new AnalysisException("EXECUTION_NOT_AVAILABLE"); }
     }
-    public async Task<ConsumptionAttempt[]> ReadAsync(Guid executionId, string principal, string? organization, CancellationToken token)
+    public async Task<ConsumptionAttempt[]> ReadAsync(Guid executionId, string principal, string? organization, string operationType, CancellationToken token)
     {
         await using var connection = await OpenAsync(token);
         await using var command = new NpgsqlCommand("""
@@ -110,10 +135,11 @@ internal sealed class PostgresAnalysisLedger(IOptions<AgentDataOptions> configur
             a.estimated_cost,a.estimated_currency,a.provider_reported_cost,a.currency,a.price_reference,a.price_version,a.cached_input_tokens
             FROM agente.executions e LEFT JOIN agente.consumption_attempts a ON a.execution_id=e.execution_id AND a.expires_at>@at
             WHERE e.execution_id=@id AND e.principal_id=@principal AND e.organization_id IS NOT DISTINCT FROM @organization
-              AND e.expires_at>@at ORDER BY a.started_at,a.attempt_id
+              AND e.operation_type=@operation AND e.expires_at>@at ORDER BY a.started_at,a.attempt_id
             """, connection);
         command.Parameters.AddWithValue("id", executionId); command.Parameters.AddWithValue("principal", principal);
         Add(command, "organization", NpgsqlDbType.Text, organization); command.Parameters.AddWithValue("at", clock.GetUtcNow());
+        command.Parameters.AddWithValue("operation", operationType);
         var attempts = new List<ConsumptionAttempt>();
         await using var reader = await command.ExecuteReaderAsync(token);
         if (!await reader.ReadAsync(token)) { throw new AnalysisException("EXECUTION_NOT_FOUND"); }

@@ -37,3 +37,10 @@ pactuadas antes da implementação dependente. Exemplos são apenas fixtures doc
 
 Fontes do perfil: skills sofia-a2a-contrato e sofia-a2a-implementacao/references, e
 [especificação oficial A2A 0.3.0](https://a2a-protocol.org/v0.3.0/specification/).
+
+## Atualização 2026-12-02
+
+Pela ADR 0005 da feature 002, o fluxo interno "parser/validadores → MCP → parecer" foi separado em
+análise de arquivo (sem RAG) e pesquisa de conhecimento (RAG + LLM). A skill `analisar_documentos`
+usa a análise de arquivo; a pesquisa vira a skill `pesquisar_guia`, condicionada a acordo de
+contrato com a SOFIA (FR-SO-012, AA012). A fronteira A2A/MCP descrita acima não muda.

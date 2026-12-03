@@ -19,3 +19,6 @@
 *.p12 binary
 *.dll binary
 *.exe binary
+
+# Arquivos SPED de exemplo: bytes exatos (ISO-8859-1 e CRLF exigidos pelo leiaute).
+tests/Api.Agente.Tests/Fixtures/Sped/** -text

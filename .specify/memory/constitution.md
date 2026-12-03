@@ -1,3 +1,13 @@
+<!--
+Sync Impact Report
+- Versão: 1.1.0 → 1.2.0 (MINOR: dois fluxos de execução no lugar de um fluxo único; ampliação compatível
+  das regras de validação interna e de saída do LLM).
+- Seções alteradas: 1 (propósito), princípios 1, 2 e 6, 3 (responsabilidades e ordem lógica), 4 (contratos).
+- Seções acrescentadas: 10 (histórico de alterações).
+- Artefatos afetados: specs/002 (reescrita), specs/003 (mapeamento SOFIA), specs/004 (teste público),
+  docs/architecture.md, docs/requirements.md. Templates do Spec Kit inalterados.
+- Proposta e comparação de regras: specs/002-validacao-sped-parecer/adrs/0005-analise-arquivo-e-pesquisa.md.
+-->
 # Constitution do AgenteSpedContrib
 
 ## 1. Propósito e escopo
@@ -6,9 +16,16 @@ O AgenteSpedContrib tem por objetivo analisar arquivos SPED Contribuições, val
 estrutura e examinar créditos, débitos, alíquotas e cruzamentos, produzindo análises e
 relatórios de conformidade fundamentados em evidências recuperáveis.
 
-A solução DEVE combinar validação determinística, consulta a manuais por RAG, ferramentas
-externas controladas, análise com LLM e respostas estruturadas rastreáveis. DEVE prever
-integração com outros agentes e orquestradores por A2A.
+A solução DEVE oferecer duas capacidades distintas, com contratos próprios:
+
+- **Análise de arquivo:** validação determinística do arquivo enviado por um catálogo de regras
+  versionado e resumo opcional dos resultados por LLM, restrito ao próprio arquivo e aos
+  resultados dos validadores, sem consulta à base de conhecimento.
+- **Pesquisa de conhecimento:** resposta a perguntas por LLM fundamentada exclusivamente nos
+  trechos dos manuais recuperados por RAG, com referências recuperáveis.
+
+Ambas DEVEM produzir respostas estruturadas rastreáveis e PODEM usar ferramentas externas
+controladas. A solução DEVE prever integração com outros agentes e orquestradores por A2A.
 
 Esta constitution DEVE orientar especificações, arquitetura, planos, tarefas, implementações
 e revisões. DEVE expressar regras duradouras; detalhes de implementação, versões de SDKs e
@@ -25,6 +42,9 @@ Decisões pendentes NÃO DEVEM ser tratadas como requisitos aprovados.
 documentos oficiais identificados e versionados e registrados nas especificações. Cada regra
 DEVE indicar fonte e aplicabilidade. O projeto NÃO DEVE inventar esses elementos nem converter
 inferências do modelo em regras fiscais. Ambiguidades DEVEM ser esclarecidas antes da regra afetada.
+Regras do catálogo interno de validação DEVEM ter código estável, versão, severidade, categoria e a
+fonte oficial de que derivam; verificação sem fonte normativa DEVE ser classificada como alerta
+interno e NÃO DEVE ser apresentada como erro fiscal.
 
 **Justificativa:** conclusões tributárias precisam de fundamento verificável e contexto de aplicação.
 
@@ -43,6 +63,8 @@ qualquer validação obrigatória não tiver sido concluída.
 
 **Verificação:** testar documentos válidos, inválidos, versões desconhecidas e validações
 incompletas; comprovar o bloqueio de declaração de conformidade nos casos impeditivos.
+Regra desativada, sem esquema de leiaute ou dependente de verificação que falhou DEVE aparecer
+como verificação não realizada, nunca como aprovada.
 
 ### 3. Fluxo rastreável e classificação honesta
 
@@ -95,6 +117,8 @@ referências ou metadados operacionais.
 
 **Verificação:** testar JSON inválido, violações semânticas, referências inexistentes, recusa,
 resposta incompleta e esgotamento de retentativas; rejeitar resultados não validados.
+No resumo da análise de arquivo, o LLM DEVE citar apenas códigos de regra, registros e linhas
+produzidos pelos validadores; na pesquisa, apenas referências recuperadas e resolvidas.
 
 ### 7. Ferramentas com autorização independente
 
@@ -235,24 +259,36 @@ documentadas no plano; separar pastas, por si só, NÃO DEVE ser considerado evi
 
 | Serviço | Responsabilidades obrigatórias |
 | --- | --- |
-| Api.Agente | API REST de execução; recebimento de arquivos e solicitações; orquestração das validações; integração OpenAI; cliente MCP da Api.RAG; ferramentas por Semantic Kernel e Function Calling; memória conversacional; consumo e custos; validação da resposta estruturada; servidor A2A. |
+| Api.Agente | API REST de execução com os endpoints de análise de arquivo e de pesquisa de conhecimento; catálogo e execução das validações; integração OpenAI; cliente MCP da Api.RAG (somente na pesquisa); ferramentas por Semantic Kernel e Function Calling; memória conversacional; consumo e custos; validação da resposta estruturada; servidor A2A. |
 | Api.RAG | API REST de administração da base; endpoint POST de ingestão; processamento de documentos, chunks e embeddings; armazenamento e consulta em PostgreSQL com PgVector; servidor MCP de recuperação de conhecimento. |
 
 REST administrativo da Api.RAG NÃO DEVE substituir MCP na comunicação funcional com
 Api.Agente. Cada serviço DEVE controlar seus dados e credenciais. Infraestrutura física
 PODE ser compartilhada com segregação de acesso, sem acesso direto a dados internos alheios.
 
-Cada análise DEVE seguir a ordem lógica:
+Cada **análise de arquivo** DEVE seguir a ordem lógica:
 
 1. Receber arquivo e identificar usuário, contexto e execução.
 2. Validar tamanho, formato e condições de processamento.
 3. Identificar tipo de documento e versão do layout.
-4. Validar estrutura, registros e schema aplicável e executar regras determinísticas previstas.
-5. Consultar por MCP os chunks do manual correspondente.
-6. Executar ferramentas externas quando necessárias e autorizadas.
-7. Produzir a análise com o LLM.
-8. Validar estrutura e semântica da saída.
-9. Retornar resultado com evidências e rastreabilidade.
+4. Validar estrutura, registros e schema aplicável e executar as regras do catálogo ativas.
+5. Executar ferramentas externas quando necessárias e autorizadas.
+6. Quando solicitado, produzir o resumo com o LLM a partir somente dos resultados dos validadores
+   e dos dados mínimos do arquivo necessários; sem consulta à base de conhecimento.
+7. Validar estrutura e semântica do resumo.
+8. Retornar resultados, ocorrências, verificações não realizadas e rastreabilidade.
+
+Falha ou indisponibilidade do resumo NÃO DEVE alterar nem ocultar os resultados determinísticos.
+
+Cada **pesquisa de conhecimento** DEVE seguir a ordem lógica:
+
+1. Receber a pergunta e identificar usuário, contexto, execução, tipo de documento e versão.
+2. Validar tamanho e condições da pergunta, tratada como dado não confiável.
+3. Consultar por MCP os chunks do manual aplicável e resolver as referências.
+4. Sem evidência suficiente, declarar a insuficiência sem acionar o LLM.
+5. Produzir a resposta com o LLM a partir somente dos trechos recuperados.
+6. Validar estrutura, semântica e citações da resposta.
+7. Retornar resposta, citações recuperáveis, limitações e rastreabilidade.
 
 Falhas impeditivas DEVEM interromper etapas dependentes e produzir resposta controlada com
 validações não realizadas. Ferramentas PODEM ser dispensadas quando desnecessárias, com motivo
@@ -261,9 +297,11 @@ definir resultados parciais sem permitir conformidade com verificações obrigat
 
 ## 4. Contratos e governança dos dados
 
-O contrato da análise DEVE contemplar, conforme a especificação: identificador da execução,
-status do processamento, resultado da análise, inconsistências e severidades, evidências,
-referências, limitações, validações não realizadas e necessidade de revisão humana.
+O contrato da análise de arquivo DEVE contemplar, conforme a especificação: identificador da
+execução, status do processamento, ocorrências com regra, severidade, categoria e localização,
+regras executadas e não realizadas, resumo opcional, limitações e necessidade de revisão humana.
+O contrato da pesquisa DEVE contemplar: identificador da execução, status, resposta, citações
+com referências recuperáveis, insuficiência de evidência declarada e limitações.
 A especificação DEVE definir semântica de status, categorias, severidades e revisão humana,
 sem inventar critérios fiscais.
 
@@ -392,8 +430,8 @@ ratificação DEVE ser preservada após confirmação; data de alteração DEVE 
 revisão normativa. Impactos DEVEM identificar artefatos, responsáveis e ações de adequação.
 Templates NÃO DEVEM ser modificados implicitamente.
 
-**Versão**: 1.1.0 | **Ratificação**: TODO(RATIFICATION_DATE): confirmar na aprovação formal inicial.
-**Última alteração**: 2026-10-29.
+**Versão**: 1.2.0 | **Ratificação**: TODO(RATIFICATION_DATE): confirmar na aprovação formal inicial.
+**Última alteração**: 2026-12-02.
 
 ## 9. Decisões pendentes
 
@@ -416,3 +454,10 @@ aprovação no artefato indicado.
 | Limites de arquivos e processamento, timeouts, idempotência e falhas por operação. | Plano técnico, antes da implementação das operações afetadas. |
 | Corpus, métricas e critérios de avaliação RAG e LLM. | Especificação dos critérios e plano de validação, antes da implementação e avaliação. |
 | Projetos adicionais, bibliotecas, versões de SDKs e implantação. | Plano e ADR quando relevante, antes de adotar a escolha; justificar necessidade. |
+
+## 10. Histórico de alterações
+
+| Versão | Data | Alteração | Responsável |
+| --- | --- | --- | --- |
+| 1.1.0 | 2026-10-29 | Versão vigente até a separação dos fluxos. | — |
+| 1.2.0 | 2026-12-02 | Fluxo único (validação → RAG → LLM) substituído por análise de arquivo (validação + resumo restrito, sem RAG) e pesquisa de conhecimento (RAG → LLM com citações); catálogo interno de regras com fonte obrigatória; citações do LLM restritas por fluxo. Proposta, comparação e impacto na ADR 0005 da feature 002. | Vitor Vianna (decisão de 2026-12-02) |

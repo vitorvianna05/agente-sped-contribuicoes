@@ -1,5 +1,4 @@
 using Api.Agente.Domain;
-using Microsoft.Extensions.Options;
 
 namespace Api.Agente.Validacao;
 
@@ -19,10 +18,4 @@ internal sealed class LayoutProfile
     public string ApprovalReference { get; set; } = "";
 
     public LayoutApplicability ToDomain() => new(Code, From, Through, DocumentType, KnowledgeLayoutVersion, SourceReference, ApprovalReference);
-}
-
-internal sealed class SpedValidator(IOptions<LayoutPolicyOptions> options)
-{
-    public ValidationResult Validate(SpedDocument document) =>
-        SpedFileValidation.Validate(document, options.Value.Profiles.Select(profile => profile.ToDomain()).ToArray());
 }

@@ -24,7 +24,8 @@ Data: 2026-11-12. Alterações mínimas; contratos REST/MCP, rotas e esquema de 
 
 SOFIA/cliente → HTTPS → Vercel (proxy TLS) → container Api.Agente (`Transport:TrustedNetworks`)
 → HTTPS + JWT M2M → Render (proxy TLS) → container Api.RAG → Neon `rag` (pgvector).
-Api.Agente → Neon `agente` (auditoria/consumo) e OpenAI (parecer). Api.RAG → OpenAI (embeddings).
+Api.Agente → Neon `agente` (auditoria/consumo) e OpenAI (resumo da análise e resposta da pesquisa);
+só a pesquisa chama a RAG. Api.RAG → OpenAI (embeddings).
 
 ## Arquivos
 
@@ -52,5 +53,6 @@ Os containers só são alcançáveis pelo proxy da plataforma; por isso confiar 
 - Render Free dorme: primeira chamada após ociosidade leva até ~1 min (`KnowledgeMcp:TimeoutSeconds` 60).
 - Neon Free suspende compute ociosa (cold start de segundos) e limita armazenamento/compute.
 - Auth0 Free limita tokens M2M por mês; token fixo expira e precisa ser trocado na Vercel.
-- OpenAI cobra embeddings (~US$ 0,01 por ingestão do guia) e pareceres (~US$ 0,0013 cada).
+- OpenAI cobra embeddings (~US$ 0,01 por ingestão do guia) e chamadas de LLM (~US$ 0,001–0,002 por
+  resumo de análise ou resposta de pesquisa, estimativa da chamada de parecer anterior).
 - Cotas e preços devem ser conferidos nas páginas oficiais no dia do deploy.

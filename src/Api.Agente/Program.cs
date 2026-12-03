@@ -1,5 +1,6 @@
 using System.Net;
 using Api.Agente.Analise;
+using Api.Agente.Contracts;
 using Api.Agente.Infrastructure;
 using Api.Agente.Infrastructure.Consumption;
 using Api.Agente.Infrastructure.OpenApi;
@@ -7,7 +8,10 @@ using Api.Agente.Infrastructure.Persistence;
 using Api.Agente.Infrastructure.Security;
 using Api.Agente.Llm;
 using Api.Agente.Mcp;
+using Api.Agente.Pesquisa;
 using Api.Agente.Validacao;
+using Api.Agente.Validacao.Regras;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -46,11 +50,20 @@ public sealed partial class Program
         builder.Services.AddSingleton<IValidateOptions<LayoutPolicyOptions>, AnalysisOptionsValidator>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IAnalysisLedger, PostgresAnalysisLedger>();
-        builder.Services.AddScoped<IParecerLlm, OpenAiParecerLlm>();
-        builder.Services.AddScoped<MeasuredParecerLlm>();
-        builder.Services.AddScoped<SpedValidator>();
-        builder.Services.AddScoped<AnaliseSpedService>();
-        builder.Services.AddHttpClient("OpenAIParecer", client => client.Timeout = Timeout.InfiniteTimeSpan)
+        builder.Services.AddScoped<IGeradorLlm, OpenAiGeradorLlm>();
+        builder.Services.AddScoped<MeasuredLlm>();
+        builder.Services.AddOptions<ValidacaoOptions>().BindConfiguration("Validacao").ValidateOnStart();
+        builder.Services.AddOptions<PesquisaOptions>().BindConfiguration("Pesquisa").ValidateOnStart();
+        builder.Services.AddSingleton<IValidateOptions<ValidacaoOptions>, AnalysisOptionsValidator>();
+        builder.Services.AddSingleton<IValidateOptions<PesquisaOptions>, AnalysisOptionsValidator>();
+        builder.Services.AddOptions<ExplicacaoErroOptions>().BindConfiguration("ExplicacaoErro").ValidateOnStart();
+        builder.Services.AddSingleton<IValidateOptions<ExplicacaoErroOptions>, AnalysisOptionsValidator>();
+        builder.Services.AddScoped<ExplicadorErros>();
+        foreach (var regra in CatalogoRegras.Todas()) { builder.Services.AddSingleton(regra); }
+        builder.Services.AddSingleton<MotorDeRegras>();
+        builder.Services.AddScoped<AnaliseArquivoService>();
+        builder.Services.AddScoped<PesquisaService>();
+        builder.Services.AddHttpClient("OpenAIGerador", client => client.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         builder.Services.AddOptions<AgenteOptions>().Bind(builder.Configuration).ValidateOnStart();
         builder.Services.AddOptions<ConhecimentoMcpOptions>().BindConfiguration("KnowledgeMcp").ValidateOnStart();
@@ -174,15 +187,52 @@ public sealed partial class Program
         await app.RunAsync();
     }
 
-    private static Task Problem(HttpContext context, int status, string code, int? lineNumber = null) => Results.Problem(
-        statusCode: status, title: code, extensions: new Dictionary<string, object?>
+    private static async Task Problem(HttpContext context, int status, string code, int? lineNumber = null)
+    {
+        var extensions = new Dictionary<string, object?>
         {
-            ["contractVersion"] = "1.0",
+            ["contractVersion"] = "1.1",
             ["correlationId"] = context.TraceIdentifier,
             ["code"] = code,
             ["executionId"] = context.Items["ExecutionId"],
             ["lineNumber"] = lineNumber
-        }).ExecuteAsync(context);
+        };
+        if (status is not (401 or 403) && await ExplainAsync(context, status, code, lineNumber) is { } explanation)
+        { extensions["errorExplanation"] = explanation; }
+        await Results.Problem(statusCode: status, title: code, extensions: extensions).ExecuteAsync(context);
+    }
+
+    /// <summary>
+    /// Explicação estruturada (ADR 0006) só para chamadores autenticados; IA apenas com o escopo da rota (consumo auditado na execução),
+    /// caso contrário o catálogo determinístico. Nunca falha a resposta de erro original.
+    /// </summary>
+    private static async Task<ErrorExplanation?> ExplainAsync(HttpContext context, int status, string code, int? lineNumber)
+    {
+        try
+        {
+            var user = context.User;
+            if (user.Identity?.IsAuthenticated != true)
+            {
+                // 413 pelo Content-Length ocorre antes do pipeline de autenticação.
+                var authenticated = await context.AuthenticateAsync();
+                if (!authenticated.Succeeded) { return null; }
+                user = authenticated.Principal;
+            }
+            var subject = user.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(subject)) { return null; }
+            var path = context.Request.Path;
+            var (operation, scope) = path.StartsWithSegments("/api/v1/analises") ? (OperationTypes.Analise, "analysis.execute")
+                : path.StartsWithSegments("/api/v1/pesquisas") ? (OperationTypes.Pesquisa, "analysis.search") : (null, null);
+            var scopes = user.FindAll("scope").Concat(user.FindAll("scp")).SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            var permitted = operation is not null && scopes.Contains(scope, StringComparer.Ordinal);
+            var identity = new ExecutionIdentity((Guid)context.Items["ExecutionId"]!, context.TraceIdentifier, subject, user.FindFirst("organization_id")?.Value);
+            var limits = context.RequestServices.GetRequiredService<IOptions<AgenteOptions>>().Value.Limits;
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(limits.TimeoutSeconds));
+            return await context.RequestServices.GetRequiredService<ExplicadorErros>().ExplicarAsync(identity, operation ?? OperationTypes.Analise,
+                $"http_{status}", code, [], lineNumber, permitted, permitted, deadline.Token);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException) { return CatalogoErros.Explicar(code); }
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Agent request actor={Actor} correlation={Correlation} status={Status}")]
     private static partial void RequestCompleted(ILogger logger, string actor, string correlation, int status);

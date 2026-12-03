@@ -39,7 +39,7 @@ public sealed class AgentSecurityTests
         Assert.Equal(HttpStatusCode.OK, success.StatusCode);
         Assert.NotEqual("client-cannot-assign-system-execution", success.Headers.GetValues("X-Correlation-Id").Single());
         Assert.Contains("\"analysisAvailable\":false", await success.Content.ReadAsStringAsync(token), StringComparison.Ordinal);
-        using var oversized = new HttpRequestMessage(HttpMethod.Get, path) { Content = new StringContent(new string('x', 2048)) };
+        using var oversized = new HttpRequestMessage(HttpMethod.Get, path) { Content = new StringContent(new string('x', 30000)) };
         using var rejected = await client.SendAsync(oversized, token);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, rejected.StatusCode);
         client.DefaultRequestHeaders.Host = "untrusted.invalid";

@@ -87,8 +87,8 @@ public sealed class LlmPricingTests
     {
         var ledger = new MemoryAnalysisLedger();
         var options = AnalysisFixtures.Llm; options.Pricing = Table;
-        await new MeasuredParecerLlm(new FakeParecerLlm(), ledger, Options.Create(options))
-            .GenerateAsync(AnalysisFixtures.Identity, ParecerValidationTests.Context, TestContext.Current.CancellationToken);
+        await new MeasuredLlm(new FakeGeradorLlm(), ledger, Options.Create(options))
+            .GenerateAsync(AnalysisFixtures.Identity, LlmPrompts.Resumo("{\"ocorrencias\":[]}"), json => json, TestContext.Current.CancellationToken);
         var attempt = Assert.Single(ledger.Attempts.Values);
         Assert.Equal((11 * 0.4m + 5 * 1.6m) / 1_000_000m, attempt.EstimatedCost);
         Assert.Equal(("USD", "synthetic-table"), (attempt.EstimatedCurrency, attempt.PriceReference));

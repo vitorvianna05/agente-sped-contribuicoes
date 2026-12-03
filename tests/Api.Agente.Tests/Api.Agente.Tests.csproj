@@ -19,5 +19,6 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <Using Include="Xunit" />
+    <None Update="Fixtures/Sped/*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

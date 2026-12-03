@@ -12,7 +12,7 @@ A Api.RAG implementa ingestão administrativa durável de PDF textual, extraçã
 embeddings de documento e consulta pelo SDK OpenAI, persistência PgVector, busca exata por
 cosseno, publicação automática e servidor MCP. REST é administrativo (ingestão e
 acompanhamento); a recuperação funcional ocorre exclusivamente por MCP. Não há validação de
-arquivo SPED nem geração de parecer na Api.RAG: pertencem à Feature 002.
+arquivo SPED nem geração de texto na Api.RAG: pertencem à Feature 002 (análise de arquivo e pesquisa).
 
 - [tasks.md](tasks.md): 86 tasks — 59 concluídas, 22 pendentes e 5 canceladas pela ADR 0009.
   Sincronizar caminhos não revalida automaticamente os critérios das tasks já marcadas.
@@ -59,7 +59,7 @@ Não há aprovação manual, reprocessamento/retirada administrativos, catálogo
 ## Modelos e configuração
 
 `text-embedding-3-small` (1536 dimensões no exemplo local) para embeddings; `gpt-4.1-mini`
-(`OpenAI:ChatModel`) reservado ao parecer da Api.Agente. A seção `OpenAI` fornece chave, modelo de
+(`OpenAI:ChatModel`) reservado à Api.Agente (resumo da análise e resposta da pesquisa). A seção `OpenAI` fornece chave, modelo de
 embeddings e preços; `Processing:EmbeddingStageEnabled` nulo liga a etapa vetorial quando há chave.
 Segredos são externos (appsettings.Development.json ignorado, User Secrets ou `OpenAI__ApiKey`).
 [Guia local](../../docs/development-configuration.md) descreve o ambiente e os limites de desenvolvimento.
@@ -91,8 +91,8 @@ Registro: [gates.md](validation/gates.md).
 5. T077–T079: avaliação e capacidade com insumos reais.
 6. T080–T084: arquitetura, recuperação/backup, matriz FR/QR/SC e DoD.
 
-Feature 002 consome as tools MCP sem mudança de contrato. Parecer, A2A e memória são entregas
-separadas; nenhuma integração adicional é presumida.
+Feature 002 consome as tools MCP sem mudança de contrato, somente no endpoint de pesquisa
+(ADR 0005 da feature 002). A2A e memória são entregas separadas; nenhuma integração adicional é presumida.
 
 ## Cobertura e aceite ainda exigidos
 

@@ -22,10 +22,9 @@ internal static class AgentOpenApi
                 {
                     Title = "Api.Agente — SPED Contribuições",
                     Version = "v1",
-                    Description = "Leitura estrutural, análise com evidências MCP e consulta de consumo. " +
-                        "Envie o arquivo original Latin-1/CRLF pelo seletor de arquivo. " +
-                        "A análise depende de política/conexão e mapeamento de leiaute configurados; " +
-                        "cobertura parcial e revisão humana não equivalem a conformidade fiscal. " +
+                    Description = "Dois endpoints: análise de arquivo (catálogo de regras + resumo opcional, sem RAG) e " +
+                        "pesquisa no guia (RAG por MCP + resposta com citações). Envie o arquivo original Latin-1/CRLF pelo seletor de arquivo. " +
+                        "Exige política/conexão de auditoria configuradas; nenhum resultado equivale a conformidade fiscal. " +
                         (bearerAuthentication ? "Use Authorize com o JWT da Api.Agente, não o token da RAG." :
                             "Modo local sem JWT: somente Development/loopback, com HTTPS e hosts permitidos.")
                 };
@@ -38,7 +37,7 @@ internal static class AgentOpenApi
                         Type = SecuritySchemeType.Http,
                         Scheme = "bearer",
                         BearerFormat = "JWT",
-                        Description = "JWT com subject e scope analysis.execute; diagnóstico exige analysis.diagnose e atribuição administrativa."
+                        Description = "JWT com subject e scope analysis.execute (análise) ou analysis.search (pesquisa); diagnóstico exige analysis.diagnose e atribuição administrativa."
                     };
                 }
             });
@@ -86,24 +85,36 @@ internal static class AgentOpenApi
                 switch (context.Description.RelativePath)
                 {
                     case "api/v1/analises":
-                        operation.Summary = "Analisar SPED e elaborar rascunho de parecer";
-                        operation.Description = "Exige analysis.execute. Sem política/conexão retorna 503/AUDIT_NOT_CONFIGURED; " +
-                            "sem mapeamento retorna unsupported. Resultados partial/failed/unsupported são informados no JSON, inclusive em HTTP 200.";
+                        operation.Summary = "Analisar arquivo SPED pelas regras internas (sem RAG)";
+                        operation.Description = "Exige analysis.execute. Catálogo efd-006-v1 com ocorrências por linha/registro/campo e resumo opcional " +
+                            "(resumo=false dispensa o LLM). Status completed/partial/failed/unsupported no JSON, em HTTP 200; não é conformidade fiscal. " +
+                            "failed/unsupported e ProblemDetails trazem errorExplanation (origem llm ou system).";
                         operation.Responses["200"] = new OpenApiResponse
                         {
-                            Description = "Resultado da execução com validações, evidências, rascunho quando disponível e limitações.",
-                            Content = new Dictionary<string, OpenApiMediaType> { ["application/json"] = new() { Schema = await context.GetOrCreateSchemaAsync(typeof(AnalysisResult), cancellationToken: token) } }
+                            Description = "Ocorrências, regras executadas e não realizadas, resumo opcional, limitações e errorExplanation em falhas (contrato 2.1).",
+                            Content = new Dictionary<string, OpenApiMediaType> { ["application/json"] = new() { Schema = await context.GetOrCreateSchemaAsync(typeof(AnaliseResult), cancellationToken: token) } }
                         };
                         break;
-                    case "api/v1/sped/leitura":
-                        operation.Summary = "Ler arquivo SPED sem RAG ou IA";
-                        operation.Description = "Exige analysis.execute. Preserva registros/campos, verifica estrutura e retorna verificações fiscais não realizadas. Não requer PostgreSQL ou OpenAI.";
-                        operation.Responses["422"] = new OpenApiResponse { Description = "Arquivo vazio." };
+                    case "api/v1/pesquisas":
+                        operation.Summary = "Pesquisar no guia (RAG) e responder com citações";
+                        operation.Description = "Exige analysis.search. Corpo JSON {pergunta, tipoDocumento?, versaoLayout?}. Sem evidência retorna no_evidence " +
+                            "sem chamar o LLM; citações vêm só de trechos recuperados e resolvidos (contrato 1.1). Fora de answered há errorExplanation.";
+                        operation.RequestBody = new OpenApiRequestBody
+                        {
+                            Required = true,
+                            Content = new Dictionary<string, OpenApiMediaType> { ["application/json"] = new() { Schema = await context.GetOrCreateSchemaAsync(typeof(PesquisaRequest), cancellationToken: token) } }
+                        };
+                        operation.Responses["200"] = new OpenApiResponse
+                        {
+                            Description = "Resposta, citações, limitações e rastreio MCP.",
+                            Content = new Dictionary<string, OpenApiMediaType> { ["application/json"] = new() { Schema = await context.GetOrCreateSchemaAsync(typeof(PesquisaResult), cancellationToken: token) } }
+                        };
                         break;
                     case "api/v1/analises/{id}/consumo":
+                    case "api/v1/pesquisas/{id}/consumo":
                         operation.Summary = "Consultar tentativas e consumo da própria execução";
-                        operation.Description = "Exige analysis.execute e mesmo subject/organização. Custos e tokens não informados permanecem nulos.";
-                        operation.Responses["404"] = new OpenApiResponse { Description = "Execução inexistente, expirada ou pertencente a outro contexto." };
+                        operation.Description = "Mesmo subject/organização e mesmo tipo de execução. Custos e tokens não informados permanecem nulos.";
+                        operation.Responses["404"] = new OpenApiResponse { Description = "Execução inexistente, expirada, de outro tipo ou de outro contexto." };
                         break;
                     case "admin/v1/knowledge/readiness":
                         operation.Summary = "Diagnosticar descoberta e contratos MCP";

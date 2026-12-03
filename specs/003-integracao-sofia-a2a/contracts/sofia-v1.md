@@ -72,3 +72,9 @@ escopos. Cada hop tem credencial/audience própria. TLS é obrigatório fora de 
 explicitamente autorizado; flags loopback atuais não cobrem rede Docker/host remoto.
 Não persistir/logar pergunta, nome, documento ou token por convenção; retenção/consentimento
 são condições externas anteriores a dados reais. RAG recebe só a consulta mínima via MCP.
+
+## Mapeamento dos casos de uso (2026-12-02)
+
+Ver plan.md ("Mapeamento da análise") e FR-SO-012. `analisar_documentos` → análise de arquivo
+por documento; ocorrências → `achados`; resumo ou contagens → `analise`. `pesquisar_guia` → pesquisa;
+pendente de acordo porque `documentos` é obrigatório e não vazio nesta versão.

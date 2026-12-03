@@ -40,8 +40,10 @@ custos de OpenAI não estão incluídos.
 - SC-PC-001: build e fumaça local das imagens em Production: health 200 via proxy, 403/400 em
   HTTP direto, 401 sem token, RAG conectada ao PostgreSQL com workers ativos (validation/local-smoke.md).
 - SC-PC-002: CI verde no GitHub (passos idênticos aos executados localmente).
-- SC-PC-003 (manual, pendente): na URL pública, Agente → RAG por MCP com token Auth0 devolve
-  evidências do guia ingerido no Neon, consumo registrado e nenhum segredo em logs/respostas.
+- SC-PC-003 (manual, pendente): na URL pública, a análise do arquivo de exemplo responde sem depender
+  da RAG, e a pesquisa (Agente → RAG por MCP com token Auth0) devolve resposta com citações do guia
+  ingerido no Neon; consumo registrado e nenhum segredo em logs/respostas. Endpoints conforme a ADR 0005
+  da feature 002 (após AG020–AG024).
 - SC-PC-004 (manual, pendente): rollback de deploy testado em Vercel e Render.
 
 ## Fora do escopo

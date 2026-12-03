@@ -10,9 +10,10 @@ Data: 2026-11-10. Desenho, sem implementação; não modificar Api.RAG ou seu co
    JSON de negócio v1.0 em TextPart. Não há arquivos binários no contrato compartilhado.
 3. Adaptador A2A da Api.Agente autentica o serviço, valida contrato/limites/contexto autorizado,
    correlaciona e registra operação idempotente. Recepção não significa análise concluída.
-4. Caso de uso da aplicação transforma documentos[].texto para entrada textual do parser,
-   identifica leiaute/validações suportadas e coordena validação → MCP → parecer validado.
-   Não chama seus próprios endpoints REST e não expõe o banco da RAG.
+4. Caso de uso da aplicação conforme a skill: `analisar_documentos` transforma cada
+   documentos[].texto para a entrada textual do leitor e executa a análise de arquivo (catálogo
+   de regras + resumo opcional, sem RAG); `pesquisar_guia` executa a pesquisa (MCP + resposta com
+   citações). Não chama seus próprios endpoints REST e não expõe o banco da RAG.
 5. Resultado validado é mapeado para ResultadoAnaliseSofia em Artifact; Task é acompanhada
    por tasks/get quando pendente. SOFIA agrega o resultado original e produz síntese separada.
 
@@ -65,9 +66,16 @@ capabilities do card devem corresponder à implementação, não à ambição do
 
 ## Entrega incremental
 
-Adapter/contratos e testes sintéticos podem avançar antes de AG012 usando porta dublê que
-retorna parcial explícito. Análise fiscal real depende de AG001/006/009–014 e gates de dados/
-ambiente. Não registrar analisar_documentos como análise fiscal pronta enquanto indisponível;
+Adapter/contratos e testes sintéticos podem avançar antes de AG020/AG022 usando porta dublê que
+retorna parcial explícito. Aceite real depende de AG001, AG014 e gates de dados/ambiente.
+
+Mapeamento da análise para o contrato SOFIA 1.0: cada ocorrência vira um item de `achados`
+(`idAchado` = ruleCode + linha, `descricao` = mensagem, `idDocumentos` = documento de origem,
+`evidencias` = registro/linha/campo/fonte). `severidade` só é preenchida após acordo
+(proposta: erro → alta, alerta → media, informativo → baixa; é severidade da regra, não gravidade
+fiscal). `analise` recebe o resumo, ou um texto determinístico com as contagens quando não houver
+resumo. `status` segue a tabela do contrato (completed → concluido; partial/unsupported → parcial;
+failed → erro). Não registrar analisar_documentos como análise fiscal pronta enquanto indisponível;
 acertar disponibilidade/capacidade com SOFIA. Não abrir bypass Development a outra máquina ou
 contêiner: configuração loopback atual não autoriza integração externa.
 

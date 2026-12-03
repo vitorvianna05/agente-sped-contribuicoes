@@ -1,30 +1,37 @@
 # Arquitetura do agente SPED Contribuições
 
+> Atualizado em 2026-12-02: dois endpoints principais na Api.Agente (ADR 0005 da feature 002), constitution 1.2.0.
+
 Revisão de referência: 2026-11-05; estado sincronizado em 2026-11-10. Referência inspecionada: solução CorporativoAI,
 projetos Api.Conhecimento e Api.Atendimento. Este documento define o desenho alvo;
 não declara a implementação dos componentes ainda pendentes nas tasks.
 
-## Fluxo completo
+## Fluxos (desde 2026-12-02, ADR 0005 da feature 002)
 
 ```mermaid
 flowchart LR
-    P[Manuais e guias oficiais PDF] --> I[Api.RAG: Controllers e Ingestao]
-    I --> E[OpenAI: embeddings dos trechos]
-    E --> V[(PostgreSQL / PgVector)]
-    U[Usuário e documentos] --> F[SOFIA: recepção e seleção de agentes]
-    F -->|A2A JSON-RPC / contrato SOFIA 1.0| A[Api.Agente: especialista SPED]
-    A --> C[ConhecimentoMcpClient]
-    C -->|Streamable HTTP /mcp| T[Tools: BuscarConhecimento]
-    T --> R[Rag: ConhecimentoService]
-    R --> Q[OpenAI: embedding da consulta]
-    Q --> V
-    V -->|Trechos aplicáveis e referências| C
-    C --> L[OpenAI: interpretação e parecer]
-    A -->|Resultados e verificações não realizadas| L
-    L --> O[Validação do JSON e das citações]
-    O --> S[Resultado especializado com evidências e limitações]
-    S -->|A2A Task e Artifact| Z[SOFIA: agregação e síntese]
-    Z --> UF[Resposta ao usuário]
+    subgraph Ingestao[Base de conhecimento — feature 001]
+        P[Manuais e guias oficiais PDF] --> I[Api.RAG: ingestão]
+        I --> E[OpenAI: embeddings dos trechos]
+        E --> V[(PostgreSQL / PgVector)]
+    end
+    U[Usuário] --> F[SOFIA: recepção e seleção de agentes]
+    F -->|A2A / REST| A[Api.Agente]
+    subgraph Analise[Análise de arquivo — sem RAG]
+        A -->|POST /api/v1/analises| L1[Leitor SPED + catálogo de regras]
+        L1 --> R1[Ocorrências e regras não realizadas]
+        R1 -->|resumo opcional| G1[OpenAI: resumo restrito aos resultados]
+    end
+    subgraph Pesquisa[Pesquisa de conhecimento]
+        A -->|POST /api/v1/pesquisas| C[ConhecimentoMcpClient]
+        C -->|MCP /mcp| T[Api.RAG: BuscarConhecimento / ResolverReferencia]
+        T --> V
+        C --> G2[OpenAI: resposta com citações]
+    end
+    G1 --> S[Resultado estruturado e validado]
+    R1 --> S
+    G2 --> S
+    S --> F
 ```
 
 O provedor de IA é acessado pela API OpenAI, com credenciais externas. Embeddings e
@@ -36,12 +43,12 @@ A aplicação web ChatGPT não é um serviço usado como transporte ou armazenam
 | Serviço deste projeto | Papel na referência | Responsabilidade |
 | --- | --- | --- |
 | Api.RAG | Api.Conhecimento | Receber fontes oficiais; extrair PDF; segmentar; gerar embeddings; persistir texto/vetor/proveniência; recuperar por similaridade; expor tools MCP. |
-| Api.Agente | Api.Atendimento, adaptado a especialista | Receber da SOFIA solicitações/documentos SPED; validar, consultar MCP, elaborar parecer validado e devolver resultado especializado. |
+| Api.Agente | Api.Atendimento, adaptado a especialista | Dois endpoints: análise de arquivo (leitor + catálogo de regras + resumo opcional, sem RAG) e pesquisa (MCP na Api.RAG + resposta com citações); devolver resultados validados à SOFIA. |
 | SOFIA/INFIS (externa) | Orquestradora, não implementada neste repositório | Receber a solicitação inicial do usuário, selecionar agentes, chamar A2A, preservar análises individuais e agregar a resposta. |
 
 Api.Agente não acessa o banco interno da Api.RAG. A IA generativa não implementa os
-validadores determinísticos nem decide quais versões fiscais são compatíveis. A consulta
-RAG não produz parecer; fornece evidências para que Api.Agente o produza.
+validadores determinísticos nem decide quais versões fiscais são compatíveis. A RAG só é usada
+na pesquisa: fornece trechos para que a Api.Agente redija a resposta com citações.
 
 ## Estrutura alvo da Api.RAG
 
@@ -113,24 +120,24 @@ de IDs e referências validáveis. Falhas técnicas e ausência de evidência pe
 
 ```text
 src/Api.Agente/
-  Controllers/AnalisesController.cs
-  Analise/AnaliseSpedService.cs
-  Validacao/                    # Identificação, parser e regras oficiais versionadas
-  Mcp/IConhecimentoClient.cs
-  Mcp/ConhecimentoMcpClient.cs
-  Mcp/ConhecimentoMcpOptions.cs
-  Analise/AnalysisPorts.cs       # Portas de geração/auditoria e contexto mínimo
-  Llm/OpenAiParecerLlm.cs
-  Contracts/                    # Requisição, envelope e JSON estrito do parecer
-  Domain/                       # Invariantes próprias da análise
-  Infrastructure/               # Consumo, auditoria e configuração da Api.Agente
+  Controllers/AnalisesController.cs     # POST /api/v1/analises (contrato 2.1)
+  Controllers/PesquisasController.cs    # POST /api/v1/pesquisas (contrato 1.1)
+  Analise/AnaliseArquivoService.cs      # leitor → perfil → motor de regras → resumo opcional
+  Pesquisa/PesquisaService.cs           # MCP busca/resolução → resposta validada
+  Validacao/                            # SpedParser, MotorDeRegras, Regras/, Leiaute/ (esquema 006)
+  Domain/Validacao/                     # Regra, Ocorrencia, Severidade, Categoria
+  Mcp/                                  # IConhecimentoClient, ConhecimentoMcpClient
+  Llm/                                  # resumo-v1, resposta-v1, schemas e validadores
+  Infrastructure/                       # Consumo, auditoria, segurança, configuração
 ```
 
-Fluxo: arquivo → identificação/validações determinísticas → MCP → trechos oficiais →
-modelo OpenAI → validação estrutural e semântica → parecer. O modelo interpreta os
-resultados e explica inconsistências com evidências; não inventa regras, conclusões,
-páginas ou referências. Saída inválida, indisponibilidade ou falta de evidência não
-equivalem a conformidade. Metadados de execução/custos são preenchidos pelo sistema.
+Análise: arquivo → leitura/identificação → regras do catálogo → ocorrências → resumo opcional
+validado (cita só regras/linhas). Pesquisa: pergunta → MCP → trechos resolvidos → resposta
+validada (cita só referências recuperadas); sem evidência, sem LLM. Nenhum dos fluxos afirma
+conformidade; metadados de execução/custos são do sistema. Catálogo e contratos:
+[catálogo](../specs/002-validacao-sped-parecer/contracts/catalogo-regras.md),
+[análise](../specs/002-validacao-sped-parecer/contracts/analise-arquivo.md),
+[pesquisa](../specs/002-validacao-sped-parecer/contracts/pesquisa.md).
 
 Não copiar fallback Gemini, SQL Server, atendimento genérico ou memória como fonte oficial.
 Function Calling, quando necessário, segue Semantic Kernel e autorização próprios;
@@ -169,10 +176,9 @@ Decisão original: [ADR 0006](../specs/001-base-fiscal-versionada/adrs/0006-embe
 
 - Feature 001: base fiscal e servidor MCP; T001–T018 são evidências históricas da fundação.
   T019–T084 refletem a organização e o estado dos incrementos; avaliação fiscal e capacidade oficiais permanecem pendentes.
-- Feature 002: validação SPED, cliente MCP e parecer generativo. Artefatos em
-  `specs/002-validacao-sped-parecer/`; implementação parcial em `src/Api.Agente`
-  (parser SPED, MCP, análise estrutural, parecer condicionado aos gates e persistência própria)
-  com testes em `tests/Api.Agente.Tests`.
+- Feature 002: análise de arquivo (catálogo de regras + resumo) e pesquisa de conhecimento (MCP +
+  resposta com citações), reescrita em 2026-12-02 (ADR 0005). Artefatos em
+  `specs/002-validacao-sped-parecer/`; implementada em `src/Api.Agente` (AG016–AG024, 2026-12-02).
 - Referência e diferenças verificadas: [comparação](reference-api-conhecimento.md).
 - Requisitos globais: [requirements.md](requirements.md).
 

@@ -15,9 +15,9 @@ usuário; nenhuma conta, recurso remoto ou deploy foi criado por esta entrega.
 ## Manuais (pendentes; roteiro em quickstart.md)
 
 - [ ] PC007 Auth0: tenant, APIs "Api.RAG"/"Api.Agente" com permissões, aplicações M2M e expiração de token. Rastreio: FR-PC-003.
-- [ ] PC008 Neon: projeto, bancos `rag` e `agente`, papéis de aplicação, migrações com papel dono (`--migrate`, `--migrate-agent`). Rastreio: FR-PC-004.
+- [X] PC008 Neon: projeto, bancos `rag` e `agente`, papéis de aplicação, migrações com papel dono (`--migrate`, `--migrate-agent`). Feito em 2026-11-12 no projeto do usuário via CLI (`rag_application`/`agente_application` com read_write; senha do `rag_application` trocada após exposição). As connection strings de produção são geradas no cadastro do Render/Vercel. Rastreio: FR-PC-004.
 - [ ] PC009 Render: Web Service Docker da Api.RAG, variáveis, descoberta da rede do proxy, ingestão do Guia 1.35. Rastreio: FR-PC-002/003/006.
 - [ ] PC010 Vercel: projeto com `Dockerfile.vercel`, variáveis, descoberta da rede do proxy, health público. Rastreio: FR-PC-002/003/006.
-- [ ] PC011 Ponta a ponta público: análise sintética com evidências da RAG, consumo, logs sem segredos. Rastreio: SC-PC-003.
+- [ ] PC011 Ponta a ponta público: análise do arquivo de exemplo (sem RAG) e pesquisa no guia com citações, consumo, logs sem segredos. Depende: AG020–AG024 da feature 002. Rastreio: SC-PC-003.
 - [ ] PC012 Rollback e rotação: voltar deploy anterior em Vercel/Render; trocar o token M2M; registrar evidências. Rastreio: SC-PC-004.
 - [ ] PC013 Primeira execução do CI no GitHub após o push. Rastreio: SC-PC-002.

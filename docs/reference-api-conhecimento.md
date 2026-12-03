@@ -14,7 +14,7 @@ Não foram consultados segredos, executada a solução externa ou alterados seus
 | Rag/ConhecimentoService.cs | Gera embedding da consulta, busca candidatos e aplica similaridade mínima. | Serviço de entrada para busca/resolução, com parâmetros do perfil configurado (não avaliados, ADR 0009) e filtro de versão no SQL. |
 | Tools/BuscarConhecimentoTool.cs | Tool BuscarConhecimento recebe consulta e retorna texto com fonte e similaridade. | Nome BuscarConhecimento, com contexto fiscal obrigatório; structuredContent e cópia JSON textual para citações verificáveis. |
 | Api.Atendimento/Mcp/ConhecimentoMcpClient.cs | HttpClientTransport; CreateAsync; ListToolsAsync; CallToolAsync; verifica IsError e lê TextContentBlock. | Cliente equivalente em Api.Agente/Mcp, validando também o envelope tipado e sem fallback REST. |
-| Api.Atendimento/Atendimento/AtendimentoService.cs | Obtém contexto via MCP e chama serviço LLM para resposta. | AnaliseSpedService coordena validadores determinísticos, MCP e parecer OpenAI. Não copiar atendimento, encaminhamento ou fallback de provedor. |
+| Api.Atendimento/Atendimento/AtendimentoService.cs | Obtém contexto via MCP e chama serviço LLM para resposta. | PesquisaService (feature 002, ADR 0005) obtém trechos via MCP e chama o LLM para a resposta com citações; a análise de arquivo não usa MCP. Não copiar atendimento, encaminhamento ou fallback de provedor. |
 
 Pacotes observados na Api.Conhecimento: net10.0, MCP ASP.NET Core 2.2.0, OpenAI 2.14.0,
 Npgsql 10.0.3, Pgvector 0.3.2 e PdfPig 0.1.16. São observações do csproj local, não

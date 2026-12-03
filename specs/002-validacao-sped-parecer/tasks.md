@@ -1,126 +1,72 @@
-# Tasks — validação SPED e parecer
+# Tasks — análise de arquivo SPED e pesquisa de conhecimento
 
-Desenho: 2026-11-05; sincronização: 2026-11-10. AG002/003/004/007/008/009/010/015 implementadas: 8 tasks concluídas e 7 com pendências, detalhadas ao final. Prefixo AG evita colisão com T001–T084 da feature 001.
-Dependências abaixo são obrigatórias para aceite integral. Núcleo parametrizado AG011/012 e parte sintética de AG013 implementados, sem encerrar predecessores fiscais/política. Evidências atuais em validation/interoperability.md; histórico em validation/initial-mcp.md.
+Revisão: 2026-12-02 (reescrita após a ADR 0005). Prefixo AG. Caminhos `src/`/`tests/` relativos à
+raiz; `validation/`/`evaluation/` relativos a esta feature. Histórico detalhado das entregas
+anteriores: Git e `validation/*.md`.
 
-- [ ] AG001 Registrar fontes/layouts/regras determinísticas e política de dados do SPED com responsáveis e evidências; não fabricar regras ou prazo. Arquivos: `validation/supported-layouts.md`, `validation/data-policy.md`. Depende: nenhuma. Rastreio: FR-AG-002/009.
-- [X] AG002 Criar Api.Agente .NET 10 e testes com organização Controllers/Analise/Validacao/Mcp/Llm/Contracts/Domain/Infrastructure, configuração externa e providers sintéticos isolados. Arquivos: `src/Api.Agente/Api.Agente.csproj`, `tests/Api.Agente.Tests/Api.Agente.Tests.csproj`. Depende: nenhuma. Rastreio: FR-AG-001/009; testes não ativam dados reais de AG001.
-- [X] AG003 Escrever testes das entradas, estados técnicos e contratos separados do envelope e do JSON do LLM. Arquivos: `tests/Api.Agente.Tests/Contracts/AnalysisContractTests.cs`. Depende: AG002. Rastreio: FR-AG-001/008; SC-AG-003.
-- [X] AG004 Implementar autenticação, autorização, limites/cancelamento e execução/correlação do sistema, sem confiar em ator no corpo. Arquivos: `src/Api.Agente/Infrastructure/Security/AnalysisAuthorization.cs`, `src/Api.Agente/Program.cs`. Depende: AG003. Rastreio: FR-AG-001/009.
-- [ ] AG005 Escrever e executar testes de identificação/parsing e regras determinísticas com fixtures sintéticas identificadas e casos oficiais autorizados. Arquivos: `tests/Api.Agente.Tests/Unit/SpedValidationTests.cs`. Depende: AG003; casos oficiais exigem AG001. Rastreio: FR-AG-002; SC-AG-001.
-- [ ] AG006 Implementar identificação, parser e validadores somente para layouts/regras aprovados, com resultados e verificações não realizadas explícitos. Arquivos: `src/Api.Agente/Validacao/SpedValidator.cs`, `src/Api.Agente/Domain/ValidationResult.cs`. Depende: AG004, AG005, AG001. Rastreio: FR-AG-002.
-- [X] AG007 Escrever testes do cliente MCP, falha técnica/IsError, schema/referência inválida e contexto de layout obrigatório. Arquivos: `tests/Api.Agente.Tests/Contracts/KnowledgeClientTests.cs`. Depende: AG003, feature 001 T041. Rastreio: FR-AG-004; SC-AG-002/003.
-- [X] AG008 Implementar IConhecimentoClient e ConhecimentoMcpClient com HttpClientTransport/CreateAsync/ListToolsAsync/CallToolAsync, DTOs locais e configuração autenticada; sem fallback REST ou SQL. Arquivos: `src/Api.Agente/Mcp/IConhecimentoClient.cs`, `src/Api.Agente/Mcp/ConhecimentoMcpClient.cs`, `src/Api.Agente/Mcp/ConhecimentoMcpOptions.cs`. Depende: AG004, AG007, feature 001 T043. Rastreio: FR-AG-003/004.
-- [X] AG009 Escrever testes de preservação dos resultados, JSON inválido, citações inventadas, injeção em trechos e ausência de evidência. Arquivos: `tests/Api.Agente.Tests/Unit/ParecerValidationTests.cs`, `tests/Api.Agente.Tests/Unit/AnalysisPipelineTests.cs`. Depende: AG003, AG007. Rastreio: FR-AG-005/006; SC-AG-001/002/003. Casos sintéticos; comportamento adversarial do modelo real e qualidade da prosa pertencem a AG014.
-- [X] AG010 Implementar IParecerLlm/OpenAiParecerLlm com gpt-4.1-mini registrado na decisão mais recente (ADR 0010 da Feature 001), configurável e sujeito a AG014, e prompt versionado com resultados determinísticos + evidências; validar saída estrita e citações antes de publicar. Arquivos: `src/Api.Agente/Analise/AnalysisPorts.cs`, `src/Api.Agente/Llm/OpenAiParecerLlm.cs`, `src/Api.Agente/Contracts/ParecerValidator.cs`, `src/Api.Agente/Llm/Prompts/parecer-v1.txt`. Depende: AG009, AG008. Rastreio: FR-AG-005/006.
-- [ ] AG011 Implementar consumo/auditoria por tentativa e políticas de persistência da Api.Agente, com moedas estimada/informada separadas; correlacionar MCP sem duplicar consumo de embeddings da Api.RAG. Arquivos: `src/Api.Agente/Infrastructure/Consumption/MeasuredParecerLlm.cs`, `tests/Api.Agente.Tests/Integration/ConsumptionTests.cs`. Depende: AG010, AG001. Rastreio: FR-AG-007/009; SC-AG-004.
-- [ ] AG012 Coordenar AnaliseSpedService reutilizável por REST técnico e pelo futuro adaptador A2A SOFIA (Feature 003), com POST /api/v1/analises como adaptador, e validadores → MCP → LLM → validação da saída, retornando resultados/limitações/revisão humana; bloquear etapas dependentes em falha impeditiva. Arquivos: `src/Api.Agente/Analise/AnaliseSpedService.cs`, `src/Api.Agente/Controllers/AnalisesController.cs`. Depende: AG006, AG008, AG010, AG011. Rastreio: FR-AG-001–009.
-- [X] AG013 Executar ponta a ponta entre APIs separadas com layout conhecido, negativo, falha MCP, falha OpenAI e referência inválida; validar tokens, isolamento e ausência de conformidade indevida. Arquivos: `tests/Api.Agente.Tests/Integration/AnalysisJourneyTests.cs`, `validation/interoperability.md`. Depende: AG012, feature 001 T049. Rastreio: SC-AG-001–004.
-- [ ] AG014 Aprovar corpus/rubrica/modelo gerador, executar avaliação oficial, medir custo/latência completa e revisar contratos/DoD com evidências; não concluir com insumos ausentes ou critério falho. Arquivos: `evaluation/manifest.json`, `evaluation/parecer-report.md`, `validation/verification-report.md`. Depende: AG013, AG001, feature 001 T077 e gates reais de ambas as APIs. Rastreio: SC-AG-005.
+## Concluídas e reaproveitadas
 
-- [X] AG015 Adicionar OpenAPI/Swagger UI de Development para testar leitura/análise/consumo/diagnóstico, com upload bruto binário, JWT por operação e respeito ao modo local/transporte; verificar ausência em Production. Arquivos: `src/Api.Agente/Infrastructure/OpenApi/AgentOpenApi.cs`, `tests/Api.Agente.Tests/Integration/SwaggerTests.cs`. Depende: AG004 e adaptadores REST de AG012 (implementados parametrizados). Rastreio: FR-AG-001/008/009. Solicitação explícita do usuário em 2026-11-10; não habilita política ou suporte fiscal pendentes. Evidência: `validation/swagger.md`.
+- [X] AG002 Projeto Api.Agente/testes, organização e configuração externa.
+- [X] AG003 Contratos de entrada e estados técnicos separados do JSON do LLM.
+- [X] AG004 JWT, permissões, limites, cancelamento, execução/correlação do sistema, modo loopback.
+- [X] AG007/AG008 Cliente MCP (`IConhecimentoClient`/`ConhecimentoMcpClient`) com validação de schema/referência — usado pela pesquisa.
+- [X] AG009/AG010 Infra de LLM: SDK OpenAI, Structured Outputs, retentativas finitas, validação de JSON e citações — reaproveitada por resumo e resposta; `parecer-v1` é substituído (AG021/AG022).
+- [X] AG013 Jornada Api.Agente → Api.RAG real (`RealRagServer`) — base dos testes da pesquisa (AG025).
+- [X] AG015 Swagger em Development — atualizado em AG024.
+- [X] Leitor estrutural (`ISpedParser`/`SpedParser`), perfil `LayoutPolicy`, ledger PostgreSQL com custo estimado (ADR 0004), borda HTTP (feature 003, AA011).
 
-Os caminhos validation/evaluation são relativos a esta feature; src/tests são relativos à raiz.
-A integração A2A está planejada na Feature 003, ainda não implementada. Memória e configuração
-de produção não são presumidas por este plano.
+## Supersedidas pela ADR 0005
 
-Dependência atual: o servidor MCP da Feature 001 está implementado (T041/T043); a última
-suíte documentada possui 97 testes aprovados (2026-11-10; publicação automática pela ADR 0009, contrato MCP inalterado). A matriz T049 e os gates de operação real
-continuam pendentes. AG002/AG003/AG004/AG007/AG008 foram executadas com fixtures e servidor MCP separado.
-A nova API aplica sua própria exceção Development loopback e mantém JWT no modo normal;
-isso não autoriza acesso externo nem fecha P04. Modelo escolhido não fecha a avaliação AG014.
+- AG005/AG006 (identificação e validadores aprovados) → AG016–AG019 (catálogo e motor de regras).
+- AG012 (orquestração validação → MCP → parecer) → AG020 (análise) e AG022 (pesquisa).
 
-## Etapa 3 — fundação e cliente MCP (2026-11-10)
+## Abertas — insumos e aceite
 
-- AG002: Api.Agente + Api.Agente.Tests net10.0, configuração externa, lockfiles e inclusão
-  dos projetos na solução, preservando os itens existentes. Nenhum ProjectReference à RAG.
-- AG003: metadados estritos, estados técnicos e contratos separados do envelope e ParecerDraft;
-  não implementa AG009/AG010 nem promete formato fiscal aprovado das validações.
-- AG004: JWT/subject/permissões, diagnóstico com atribuição administrativa, limites HTTP,
-  timeout/cancelamento, execução/correlação do sistema e modo Development restrito a loopback.
-  Persistência própria de consumo/auditoria permanece AG011.
-- AG007/AG008: HttpClientTransport/Create/List/Call, schemas congelados/validação local,
-  bearer externo de serviço, limites de resposta, cancelamento e falhas explícitas; sem SQL,
-  fallback ou consulta funcional REST. Servidor sintético independente em outro processo.
+- [ ] AG001 Aprovação fiscal do catálogo (contracts/catalogo-regras.md), tabela oficial COD_VER/vigências e política de dados real (arquivos, consumo, retenção). Arquivos: `validation/supported-layouts.md`, `validation/data-policy.md`. Rastreio: FR-AN-003, FR-OP-002.
+- [ ] AG011 Consumo/auditoria com política e conexão reais aprovadas (implementação técnica pronta; ver AG023). Rastreio: FR-OP-001/002.
+- [ ] AG014 Corpus/rubrica e avaliação oficial do resumo e das respostas; custo/latência medidos. Arquivos: `evaluation/`. Depende: AG021, AG022, AG001. Rastreio: SC-AN-003, SC-PQ-001.
 
-GET /admin/v1/knowledge/readiness é diagnóstico restrito, não análise SPED: retorna
-analysisAvailable=false. Integração com a versão final concorrente da RAG ainda deve ser
-verificada após sua estabilização; AG013 e os gates reais continuam pendentes.
-Não foram modificados os arquivos da Api.RAG nem as tasks da Feature 001 nesta etapa.
+## Novas — análise de arquivo
 
-Guia: [quickstart.md](quickstart.md). Contratos: [foundation.md](contracts/foundation.md).
-Decisão: [ADR 0001](adrs/0001-fundacao-cliente-mcp.md). Evidências: [initial-mcp.md](validation/initial-mcp.md).
+- [X] AG016 Esquema de leiaute 006 em JSON versionado (registros do escopo inicial: nível, pai, campos com tipo/tamanho/decimais/obrigatoriedade/domínio) com loader validado no startup; confirmar páginas do guia para cada registro e atualizar o catálogo. Arquivos: `src/Api.Agente/Validacao/Leiaute/efd-contribuicoes-006.json`, `src/Api.Agente/Validacao/Leiaute/EsquemaLeiaute.cs`, `tests/Api.Agente.Tests/Unit/EsquemaLeiauteTests.cs`. Depende: nenhuma. Rastreio: FR-AN-003; P1.
+- [X] AG017 Domínio e motor de regras: `Regra`, `Ocorrencia`, `Severidade`, `Categoria`, `IRegraValidacao`, `MotorDeRegras` (ordem por dependência, ativação `Validacao:Regras:<codigo>:Ativa`, `Validacao:MaxOcorrencias` com truncamento, regras não realizadas com motivo). Arquivos: `src/Api.Agente/Domain/Validacao/`, `src/Api.Agente/Validacao/MotorDeRegras.cs`, `tests/Api.Agente.Tests/Unit/MotorDeRegrasTests.cs`. Depende: AG016. Rastreio: FR-AN-003/004; P2.
+- [X] AG018 Regras ARQ, BLC, TOT, CMP e 0000 do catálogo, migrando os códigos atuais conforme a tabela de transição; um caso válido e um inválido por regra. Arquivos: `src/Api.Agente/Validacao/Regras/Estrutura/`, `tests/Api.Agente.Tests/Unit/Regras/EstruturaTests.cs`. Depende: AG017. Rastreio: FR-AN-002/003; SC-AN-001.
+- [X] AG019 Regras CAD, DOC, APU e CRZ com aritmética `decimal` e tolerância explícita; variantes do arquivo de exemplo com um erro cada; o exemplo íntegro gera zero `erro`. Arquivos: `src/Api.Agente/Validacao/Regras/Negocio/`, `tests/Api.Agente.Tests/Unit/Regras/NegocioTests.cs`, `tests/Api.Agente.Tests/Fixtures/Sped/`. Depende: AG018. Rastreio: FR-AN-003; SC-AN-001.
+- [X] AG020 `AnaliseArquivoService` e `POST /api/v1/analises` contrato 2.0 sem MCP; remover `SpedReadingController`, `AnaliseSpedService`, `KnowledgeQuery`, `parecer-v1`, `parecer.schema.json` e `ParecerValidator`; status completed/partial/failed/unsupported. Arquivos: `src/Api.Agente/Analise/AnaliseArquivoService.cs`, `src/Api.Agente/Controllers/AnalisesController.cs`, `src/Api.Agente/Contracts/AnaliseResult.cs`, `tests/Api.Agente.Tests/Contracts/AnaliseContractTests.cs`. Depende: AG017, AG018. Rastreio: FR-AN-001/002/004, FR-OP-003.
+- [X] AG021 Resumo por LLM: gerador genérico `IGeradorLlm`/`OpenAiGeradorLlm` com prompt `resumo-v1`, `resumo.schema.json`, `ResumoValidator` (só regras/linhas existentes), mascaramento de identificação, `MeasuredLlm` generalizado; falha devolve resultado inalterado com `SUMMARY_UNAVAILABLE`. Arquivos: `src/Api.Agente/Llm/`, `tests/Api.Agente.Tests/Unit/ResumoTests.cs`. Depende: AG020. Rastreio: FR-AN-005; SC-AN-002/003.
 
-## Incremento autorizado — parser de leitura (2026-11-10)
+## Novas — pesquisa de conhecimento
 
-O usuário solicitou adicionar parser para leitura e forneceu o Guia Prático EFD Contribuições
-1.35 (18/06/2021). Fonte/páginas/hash registrados em validation/supported-layouts.md.
+- [X] AG022 `PesquisaService` e `POST /api/v1/pesquisas` contrato 1.0: validação da pergunta, contexto padrão `Pesquisa:*`, busca e resolução MCP (reuso), `IGeradorLlm` com prompt `resposta-v1`, `resposta.schema.json`, `RespostaValidator`; sem evidência não chama o LLM. Arquivos: `src/Api.Agente/Pesquisa/`, `src/Api.Agente/Controllers/PesquisasController.cs`, `src/Api.Agente/Llm/`, `tests/Api.Agente.Tests/Unit/PesquisaTests.cs`, `tests/Api.Agente.Tests/Contracts/PesquisaContractTests.cs`. Depende: AG008, AG010. Rastreio: FR-PQ-001–004; SC-PQ-002.
 
-- [X] Leitor estrutural Latin-1 streaming com linhas/registros/campos preservados, limites,
-  cancelamento, SHA-256 e ocorrências estruturais baseadas no manual fornecido.
-- [X] POST /api/v1/sped/leitura com analysis.execute, corpo bruto, sem persistência/IA/MCP,
-  no-store e estados separados de leitura e validação fiscal.
-- [X] Testes sintéticos unitários/HTTP: vazios/acentos/zeros/CRLF/envelope/contagem, limites,
-  codificações incompatíveis, permissão e upload sem Content-Length.
+## Novas — operação e entrega
 
-Este é um subconjunto de AG005/AG006; suas caixas continuam abertas porque catálogo de
-leiautes, semântica/hierarquia por registro, regras fiscais e casos oficiais não foram
-implementados/aprovados. AG001 recebeu uma fonte, mas política de dados e aprovações
-restantes continuam pendentes. Nenhuma task de parecer/análise integral foi encerrada.
+- [X] AG023 Ledger: migração `0003_operation_type` (`analise`/`pesquisa`), `GET /api/v1/pesquisas/{id}/consumo`, escopo `analysis.search` na autorização e nos exemplos de configuração. Arquivos: `src/Api.Agente/Infrastructure/Persistence/`, `src/Api.Agente/Infrastructure/Security/AnalysisAuthorization.cs`, `tests/Api.Agente.Tests/Integration/ConsumptionTests.cs`. Depende: AG020, AG022. Rastreio: FR-OP-001/002.
+- [X] AG024 Swagger, quickstart, `development-configuration.md` e `deploy/*.env.example` atualizados para os dois endpoints; leitura removida. Arquivos: `src/Api.Agente/Infrastructure/OpenApi/`, `tests/Api.Agente.Tests/Integration/SwaggerTests.cs`, `quickstart.md`. Depende: AG020–AG023. Rastreio: FR-AN-001, FR-PQ-001.
+- [X] AG025 Jornadas: análise com MCP indisponível (sem efeito); pesquisa contra a Api.RAG real (`RealRagServer`): answered, no_evidence, falha de embeddings, token recusado, citação inventada pelo gerador; consumo isolado por dono. Arquivos: `tests/Api.Agente.Tests/Integration/AnaliseJourneyTests.cs`, `tests/Api.Agente.Tests/Integration/PesquisaJourneyTests.cs`, `validation/dois-endpoints.md`. Depende: AG020–AG023. Rastreio: SC-AN-002, SC-PQ-002, SC-OP-001.
+- [X] AG027 Explicação estruturada de erros (ADR 0006): `ErrorExplanation` (`code`, `summary`, `probableCause`, `impact`, `steps`, `origin`) no envelope da análise 2.1 (failed/unsupported), da pesquisa 1.1 (fora de answered) e nos ProblemDetails 1.1 de chamadores autenticados; prompt `erro-v1` + `erro.schema.json` medidos no ledger (`EnsureStartedAsync` para exceções antes do caso de uso); catálogo determinístico `CatalogoErros` como fallback e para códigos só do sistema; `ExplicacaoErro:UsarIa/MaxOcorrencias`. Arquivos: `src/Api.Agente/Analise/{CatalogoErros,ExplicadorErros}.cs`, `src/Api.Agente/Contracts/ExplicacaoErro.cs`, `src/Api.Agente/Llm/`, `src/Api.Agente/Program.cs`, `tests/Api.Agente.Tests/Unit/CatalogoErrosTests.cs`. Depende: AG020–AG023. Rastreio: FR-OP-003, ADR 0006.
+- [ ] AG026 Avaliação técnica da pesquisa com `specs/001-base-fiscal-versionada/evaluation/busca-guia-1.35.json` (página esperada citada em ≥ 90% dos casos com evidência); script reproduzível; não substitui AG014. Arquivos: `scripts/local/avaliar-pesquisa.ps1`, `evaluation/pesquisa-tecnica.md`. Depende: AG022, AG025. Rastreio: SC-PQ-001.
 
-Arquivos: SpedDocument/SpedFileStructure em Domain, ISpedParser/SpedParser em Validacao,
-Controllers/SpedReadingController.cs, SpedParserTests e SpedReadingTests. Decisão:
-[ADR 0002](adrs/0002-parser-sped-leitura.md). Contrato: [parser-sped](contracts/parser-sped.md).
-Evidência: [parser-sped](validation/parser-sped.md).
+## Ordem sugerida
 
-## Integração com a orquestradora
+AG016 → AG017 → AG018 → AG020 → AG019 → AG021 (análise) em paralelo com AG022 (pesquisa) →
+AG023 → AG024 → AG025 → AG026. AG001/AG011/AG014 condicionam o aceite produtivo, não o
+desenvolvimento com dados sintéticos.
 
-SOFIA/INFIS é a consumidora externa confirmada; a Feature 003 possui AA001–AA010 para o
-contrato compartilhado, texto SPED, Task/Artifact, segurança e testes de interoperabilidade.
-AG012 possui núcleo reutilizável parametrizado; AG013 testa análise/MCP e não substitui
-o aceite A2A AA008/AA009. A alteração da descrição de AG012 não muda seus predecessores
-nem conclui tasks. Nenhum componente da RAG é alterado por esse desenho.
+## Incremento — implementação dos dois endpoints (2026-12-02)
 
-## Incremento — fluxo MCP/parecer e persistência (2026-11-10)
+AG016–AG024 concluídas. Esquema `efd-006-v1` (43 registros, 309 campos) embutido; motor com ordem por
+dependência, ativação e truncamento; 39 regras (ARQ, 0000, BLC, TOT, CMP, CAD, DOC, APU, CRZ);
+`POST /api/v1/analises` 2.0 sem MCP com resumo `resumo-v1`; `POST /api/v1/pesquisas` 1.0 com
+`resposta-v1`; ledger com `operation_type` (migração 0003) e escopo `analysis.search`; Swagger,
+configuração e `deploy/` atualizados; leitura pública, `parecer-v1`, `KnowledgeQuery` e
+`AnaliseSpedService` removidos. Testes de unidade e contrato: 159 aprovados (fixture
+`tests/Api.Agente.Tests/Fixtures/Sped/efd-contribuicoes-sintetico-2024-01.txt` sem ocorrências e uma
+variante com erro por regra). AG025 executada: Api.Agente 215/215 e Api.RAG 115/115.
+Evidência: [validation/dois-endpoints.md](validation/dois-endpoints.md).
 
-O usuário confirmou escopo temporal 2020–2026. Isso não aprova correspondência COD_VER/ano.
-tipoDocumento da RAG continua indefinido; prazos/referência da política e conexão própria
-serão fornecidos/configurados pelo usuário. Não se cadastram perfis ou políticas reais por suposição.
+## Incremento — explicação estruturada de erros (2026-12-03)
 
-| Task | Entrega técnica e condição restante |
-| --- | --- |
-| AG001 | Fonte do manual e resposta do usuário registradas. Pendente catálogo/aplicabilidade/aprovação fiscal e política real. |
-| AG005/006 | Parser/envelope/contagem/datas, período 2020–2026, mapeamento externo inequívoco, testes negativos e unsupported implementados. Pendente validação integral de campos/blocos/regras e corpus oficial aprovado. |
-| AG009/010 | JSON/schema/prompt v1, SDK OpenAI real com HTTP simulado nos testes, citações resolvidas, pendências preservadas, recusa/incompleto/retries finitos. Avaliação oficial não presumida. |
-| AG011 | Intenção antes da tentativa, uso conhecido inclusive falhas, PostgreSQL próprio/migração/papéis segregados, consulta isolada e expurgo por lotes implementados/testados. Pendente política/conexão reais e operação aprovada. Custo estimado por `Llm:Pricing` com tokens em cache (ADR 0004); sem tabela ou uso, NULL; faturamento do provedor NULL. |
-| AG012 | AnaliseSpedService + POST /api/v1/analises + GET consumo implementados para cobertura estrutural parcial. Depende de AG001/006/011 para aceite integral; não retorna conformidade nem completed. |
-| AG013 | Concluída em 2026-11-11: CrossApiJourneyTests contra a Api.RAG real em outro processo (JWT, PgVector, contrato 1.0) com layout conhecido, sem documentos, falha de embeddings, token recusado e falhas do gerador; jornada sintética anterior cobre referência inválida. Provedores (embeddings/LLM) sintéticos na suíte; não é aprovação produtiva nem avaliação (AG014). |
-| AG014 | Pendente corpus/rubrica/revisores, chamada real autorizada/avaliada, custo/latência e aceite fiscal/produção. |
-
-125 testes aprovados, zero ignorados; [evidência e rastreabilidade](validation/interoperability.md).
-[Contrato REST](contracts/analysis-rest.md), [ADR 0003](adrs/0003-fluxo-parecer-auditoria.md),
-[política pendente](validation/data-policy.md). Nenhum arquivo da Api.RAG/Feature 001 foi
-editado por este incremento. AA001–AA010 da Feature 003 não foram implementadas.
-
-## Incremento — Swagger (2026-11-10)
-
-AG015 concluída: /swagger e /openapi/v1.json em Development, seletor de arquivo bruto nos
-dois POSTs, esquema JWT baseado na autenticação ativa, health anônimo e documentação das
-permissões/estados/pendências. Perfil de execução existente já abre /swagger. Sem mudanças
-na Api.RAG ou no contrato funcional de upload. Suíte atual: 129 aprovados, zero falhas/ignorados;
-quatro testes novos em SwaggerTests. [Evidência](validation/swagger.md).
-
-## Incremento — custo estimado do parecer (2026-11-11)
-
-Parte de AG011. ADR 0004: tabela `Llm:Pricing` (input, cache, output, moeda, referência e versão),
-tokens em cache lidos do provedor, migração `0002_llm_cached_tokens` e custo estimado gravado por
-tentativa. Sem tabela, custo NULL. Execução real local: US$ 0,001306 por análise com 98% do input em
-cache. Suíte atual: 138 aprovados, zero falhas/ignorados. AG011 segue aberta por política/conexão reais.
-
-## Incremento — ponta a ponta com a Api.RAG real (2026-11-11)
-
-AG013 concluída. Api.RAG.Tests ganhou o modo `--rag-server` (Api.RAG real com PostgreSQL próprio,
-PDF sintético publicado e token de serviço); Api.Agente.Tests o inicia uma vez por classe
-(`RealRagServer`) e executa 6 jornadas em CrossApiJourneyTests. Referência de compilação sem
-assembly (`ReferenceOutputAssembly=false`): nenhum tipo da RAG entra na Api.Agente. Suíte atual:
-144 aprovados, zero falhas/ignorados. [Evidência](validation/interoperability.md).
+AG027 concluída (ADR 0006). Contratos: análise 2.1, pesquisa 1.1, ProblemDetails 1.1. Api.Agente
+272/272 (inclui catálogo, validador `erro-v1`, fallback, 401 sem explicação, 413/415 autenticados com
+explicação `llm`, sem escopo só `system`).

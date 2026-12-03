@@ -1,12 +1,18 @@
+using Api.Agente.Analise;
 using Api.Agente.Infrastructure.Persistence;
 using Api.Agente.Llm;
+using Api.Agente.Pesquisa;
 using Api.Agente.Validacao;
 using Microsoft.Extensions.Options;
 
 namespace Api.Agente.Infrastructure;
 
-internal sealed class AnalysisOptionsValidator : IValidateOptions<LlmOptions>, IValidateOptions<AgentDataOptions>, IValidateOptions<LayoutPolicyOptions>
+internal sealed class AnalysisOptionsValidator : IValidateOptions<LlmOptions>, IValidateOptions<AgentDataOptions>, IValidateOptions<LayoutPolicyOptions>,
+    IValidateOptions<ValidacaoOptions>, IValidateOptions<PesquisaOptions>, IValidateOptions<ExplicacaoErroOptions>
 {
+    public ValidateOptionsResult Validate(string? name, ExplicacaoErroOptions value) => value.MaxOcorrencias is > 0 and <= 200
+        ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail("ExplicacaoErro:MaxOcorrencias deve estar entre 1 e 200.");
+
     public ValidateOptionsResult Validate(string? name, LlmOptions value) =>
         !string.IsNullOrWhiteSpace(value.Model) && value.TimeoutSeconds > 0 && value.MaxAttempts > 0 &&
         value.RetryDelayMilliseconds >= 0 && value.MaxOutputTokens > 0 && value.MaxContextCharacters > 0 && value.MaxOutputCharacters > 0
@@ -18,6 +24,14 @@ internal sealed class AnalysisOptionsValidator : IValidateOptions<LlmOptions>, I
         value.AuditDays is not <= 0 && value.ConsumptionDays is not <= 0 &&
         !(value.AuditDays.HasValue && value.ConsumptionDays.HasValue && value.AuditDays < value.ConsumptionDays)
         ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail("AgentData exige timeout/lote positivos e auditoria >= consumo; retencao ausente permanece pendente, nunca zero.");
+
+    public ValidateOptionsResult Validate(string? name, ValidacaoOptions value) =>
+        value.MaxOcorrencias > 0 && value.MaxOcorrenciasResumo > 0 && value.Regras.Keys.All(codigo => codigo.StartsWith("EFD.", StringComparison.Ordinal))
+            ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail("Validacao exige MaxOcorrencias/MaxOcorrenciasResumo positivos e regras com código EFD.*.");
+
+    public ValidateOptionsResult Validate(string? name, PesquisaOptions value) =>
+        value.MaxPerguntaCaracteres > 0 && string.IsNullOrWhiteSpace(value.TipoDocumentoPadrao) == string.IsNullOrWhiteSpace(value.VersaoLayoutPadrao)
+            ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail("Pesquisa exige MaxPerguntaCaracteres positivo e TipoDocumentoPadrao/VersaoLayoutPadrao juntos ou ausentes.");
 
     public ValidateOptionsResult Validate(string? name, LayoutPolicyOptions value)
     {

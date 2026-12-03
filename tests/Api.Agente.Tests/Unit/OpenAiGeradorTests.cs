@@ -10,23 +10,24 @@ using Microsoft.Extensions.Options;
 namespace Api.Agente.Tests.Unit;
 
 /// <summary>SDK real em HTTP simulado: sem chave real ou cobrança OpenAI.</summary>
-public sealed class OpenAiParecerTests
+public sealed class OpenAiGeradorTests
 {
     /// <summary>Structured Outputs e uso reportado são preservados pelo adaptador.</summary>
     [Fact, Trait("Category", "Unit")]
     public async Task AdapterSendsStrictSchemaAndPreservesUsage()
     {
-        var context = ParecerValidationTests.Context;
-        using var handler = new Handler(HttpStatusCode.OK, AnalysisFixtures.Draft(context));
+        var prompt = Prompt;
+        using var handler = new Handler(HttpStatusCode.OK, Draft);
         var options = AnalysisFixtures.Llm; options.ApiKey = "synthetic-not-a-real-key";
-        var provider = new OpenAiParecerLlm(Options.Create(options), new Factory(handler));
-        var result = await provider.GenerateAsync(context, TestContext.Current.CancellationToken);
+        var provider = new OpenAiGeradorLlm(Options.Create(options), new Factory(handler));
+        var result = await provider.GenerateAsync(prompt, TestContext.Current.CancellationToken);
         Assert.Equal("succeeded", result.State);
         Assert.Equal(12L, result.InputTokens); Assert.Equal(7L, result.OutputTokens); Assert.Equal(4L, result.CachedInputTokens);
         using var json = JsonDocument.Parse(handler.Body!);
         Assert.Equal("json_schema", json.RootElement.GetProperty("response_format").GetProperty("type").GetString());
         Assert.True(json.RootElement.GetProperty("response_format").GetProperty("json_schema").GetProperty("strict").GetBoolean());
         Assert.Equal(options.Model, json.RootElement.GetProperty("model").GetString());
+        Assert.Equal("resumo_v1", json.RootElement.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString());
         Assert.DoesNotContain(options.ApiKey, handler.Body!, StringComparison.Ordinal);
     }
 
@@ -36,8 +37,8 @@ public sealed class OpenAiParecerTests
     {
         using var handler = new Handler(HttpStatusCode.TooManyRequests, "");
         var options = AnalysisFixtures.Llm; options.ApiKey = "synthetic";
-        var provider = new OpenAiParecerLlm(Options.Create(options), new Factory(handler));
-        await Assert.ThrowsAsync<ClientResultException>(() => provider.GenerateAsync(ParecerValidationTests.Context, TestContext.Current.CancellationToken));
+        var provider = new OpenAiGeradorLlm(Options.Create(options), new Factory(handler));
+        await Assert.ThrowsAsync<ClientResultException>(() => provider.GenerateAsync(Prompt, TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.Calls);
     }
 
@@ -47,9 +48,9 @@ public sealed class OpenAiParecerTests
     [InlineData("empty")]
     public async Task MissingProviderUsageStaysUnknown(string usage)
     {
-        using var handler = new Handler(HttpStatusCode.OK, AnalysisFixtures.Draft(ParecerValidationTests.Context), usage);
+        using var handler = new Handler(HttpStatusCode.OK, Draft, usage);
         var options = AnalysisFixtures.Llm; options.ApiKey = "synthetic";
-        var result = await new OpenAiParecerLlm(Options.Create(options), new Factory(handler)).GenerateAsync(ParecerValidationTests.Context, TestContext.Current.CancellationToken);
+        var result = await new OpenAiGeradorLlm(Options.Create(options), new Factory(handler)).GenerateAsync(Prompt, TestContext.Current.CancellationToken);
         Assert.Null(result.InputTokens); Assert.Null(result.OutputTokens); Assert.Null(result.CachedInputTokens);
     }
 
@@ -59,11 +60,14 @@ public sealed class OpenAiParecerTests
     [InlineData("incomplete")]
     public async Task UnusableCompletionStillReportsKnownUsage(string state)
     {
-        using var handler = new Handler(HttpStatusCode.OK, AnalysisFixtures.Draft(ParecerValidationTests.Context), completionState: state);
+        using var handler = new Handler(HttpStatusCode.OK, Draft, completionState: state);
         var options = AnalysisFixtures.Llm; options.ApiKey = "synthetic";
-        var result = await new OpenAiParecerLlm(Options.Create(options), new Factory(handler)).GenerateAsync(ParecerValidationTests.Context, TestContext.Current.CancellationToken);
+        var result = await new OpenAiGeradorLlm(Options.Create(options), new Factory(handler)).GenerateAsync(Prompt, TestContext.Current.CancellationToken);
         Assert.Equal(state, result.State); Assert.Equal(12L, result.InputTokens); Assert.Equal(7L, result.OutputTokens);
     }
+
+    private const string Draft = "{\"text\":\"Resumo sintético\",\"highlights\":[],\"limitations\":[]}";
+    private static Analise.LlmPrompt Prompt => LlmPrompts.Resumo("{\"ocorrencias\":[]}");
 
     private sealed class Factory(HttpMessageHandler handler) : IHttpClientFactory
     {

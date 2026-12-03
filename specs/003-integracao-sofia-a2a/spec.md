@@ -9,7 +9,8 @@ A documentação não altera Api.RAG, seus contratos, testes ou Feature 001.
 Usuário → SOFIA recebe solicitação/documentos e decide se deve acionar a especialidade →
 Api.Agente executa análise SPED → SOFIA agrega resultados e responde ao usuário.
 SOFIA possui interface/conversa, roteamento, registry de agentes e síntese multiagente.
-Api.Agente possui parser/validadores, recuperação MCP e parecer especializado com evidências;
+Api.Agente possui a análise de arquivo (leitor, catálogo de regras e resumo opcional, sem RAG) e a
+pesquisa de conhecimento (RAG por MCP e resposta com citações) — feature 002, ADR 0005;
 não decide quais outros agentes acionar nem assume a conversa/identidade autenticada do usuário.
 A chamada à RAG continua sendo dependência técnica via MCP, não roteamento para outro agente.
 
@@ -31,6 +32,7 @@ Não confundir versaoContrato, versão do serviço e versão do protocolo. Refer
 | FR-SO-008 | Repetição segura por principal autorizado + idAgente + idSolicitacao e digest do pedido; mesmo ID/payload retorna mesma operação, payload divergente conflita. Operação durável, prazos, cancelamento, tasks/get e tratamento de estados terminais. |
 | FR-SO-009 | Retornar falha técnica/sem evidência/parcial/layout não suportado sem conformidade indevida; documentos não processados e verificações pendentes devem ser explícitos. SOFIA preserva respostas dos demais agentes. |
 | FR-SO-010 | Logs mínimos sem usuario.nome, pergunta/textos/tokens; auditar IDs/etapas/custos com proprietários distintos. Política aprovada antes de persistir texto/Task/resultado real. |
+| FR-SO-012 | Skills por caso de uso (ADR 0005 da feature 002): `analisar_documentos` executa a análise de arquivo para cada `documentos[]` e mapeia ocorrências para `achados`; `pesquisar_guia` executa a pesquisa com `pergunta` e devolve citações em `observacoes`/campos opcionais acordados. `pesquisar_guia` exige acordo de contrato (v1 exige `documentos` não vazio) antes de ser anunciada no card. |
 | FR-SO-011 | Borda HTTP (ADR 0002): chamadas servidor-servidor da SOFIA, sem Origin, dependem só de rede, HTTPS efetivo, host permitido e JWT. Navegador só recebe permissão CORS se sua origem estiver em `Cors:AllowedOrigins` (política `SofiaBrowser`, vazia por padrão); origem desconhecida não recebe. TLS pode terminar em proxy listado em `Transport:*`; HTTP direto continua negado. |
 
 ## Aceite
@@ -58,9 +60,10 @@ retenção de Task/IDs/resultados, preservação de texto SPED na extração e r
 compatível das referências RAG no contrato v1.0 (campos opcionais somente por acordo).
 Não incluir campo obrigatório proprietário ou usar nome do usuário como credencial.
 
-O serviço atual oferece leitura REST, análise REST parcial com parecer condicionado e diagnóstico
-MCP; não possui Agent Card, servidor A2A nem análise fiscal integral. AG013 foi concluída contra
-a Api.RAG real (2026-11-11); AG001/005/006/011/012/014 continuam com suas pendências. A borda
-HTTP (CORS opcional e TLS em proxy confiável) está implementada (AA011).
+Desde a ADR 0005 da feature 002 (2026-12-02), a Api.Agente tem dois endpoints REST principais:
+análise de arquivo (`POST /api/v1/analises`, contrato 2.1, sem RAG) e pesquisa
+(`POST /api/v1/pesquisas`, RAG + LLM). Ainda não possui Agent Card nem servidor A2A; o catálogo
+de regras está proposto (AG016–AG019) e sem aprovação fiscal (AG001). A borda HTTP (CORS opcional
+e TLS em proxy confiável) está implementada (AA011).
 Esta feature prepara a exposição A2A; testes sintéticos podem usar portas dublês, mas não
 habilitam capacidade fiscal ou exposição real. Memória conversacional continua fora do escopo.

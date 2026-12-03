@@ -3,8 +3,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
+using Api.Agente.Analise;
 using Api.Agente.Infrastructure;
 using Api.Agente.Tests.Fixtures;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -138,7 +141,10 @@ public sealed class CorsTransportTests
 
     private static AgentTestHost Host(Dictionary<string, string?> settings, string environment = "Testing")
     {
-        var host = new AgentTestHost(new Uri("http://127.0.0.1:1/mcp"), environment: environment, settings: settings);
+        var host = new AgentTestHost(new Uri("http://127.0.0.1:1/mcp"), services =>
+        {
+            services.RemoveAll<IAnalysisLedger>(); services.AddSingleton<IAnalysisLedger>(new MemoryAnalysisLedger());
+        }, environment, settings);
         host.UseKestrel(0);
         return host;
     }
@@ -156,7 +162,7 @@ public sealed class CorsTransportTests
     {
         using var content = new ByteArrayContent(Encoding.Latin1.GetBytes(AnalysisFixtures.File));
         content.Headers.ContentType = MediaTypeHeaderValue.Parse("text/plain; charset=iso-8859-1");
-        return await client.PostAsync("/api/v1/sped/leitura", content, Token);
+        return await client.PostAsync("/api/v1/analises?resumo=false", content, Token);
     }
 
     private static AuthenticationHeaderValue Bearer(AgentTestHost host, string scope)

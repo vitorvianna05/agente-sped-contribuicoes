@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Api.Agente.Analise;
 using Api.Agente.Tests.Fixtures;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Api.Agente.Tests.Integration;
 
@@ -26,7 +28,7 @@ public sealed class SwaggerTests
         Assert.Contains("Api.Agente", root.GetProperty("info").GetProperty("title").GetString()!, StringComparison.Ordinal);
         Assert.Equal("bearer", root.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         var paths = root.GetProperty("paths");
-        foreach (var path in new[] { "/api/v1/analises", "/api/v1/sped/leitura" })
+        foreach (var path in new[] { "/api/v1/analises" })
         {
             var operation = paths.GetProperty(path).GetProperty("post");
             var body = operation.GetProperty("requestBody");
@@ -39,10 +41,16 @@ public sealed class SwaggerTests
             Assert.True(operation.GetProperty("security")[0].TryGetProperty("Bearer", out _));
         }
         Assert.True(paths.TryGetProperty("/api/v1/analises/{id}/consumo", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/pesquisas/{id}/consumo", out _));
+        Assert.False(paths.TryGetProperty("/api/v1/sped/leitura", out _));
+        var pesquisa = paths.GetProperty("/api/v1/pesquisas").GetProperty("post");
+        Assert.True(pesquisa.GetProperty("requestBody").GetProperty("content").TryGetProperty("application/json", out _));
+        Assert.True(pesquisa.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        Assert.Contains("analysis.search", pesquisa.GetProperty("description").GetString()!, StringComparison.Ordinal);
         Assert.True(paths.TryGetProperty("/admin/v1/knowledge/readiness", out _));
         var health = paths.GetProperty("/health/live").GetProperty("get");
         Assert.True(!health.TryGetProperty("security", out var security) || security.GetArrayLength() == 0);
-        Assert.Contains("AUDIT_NOT_CONFIGURED", paths.GetProperty("/api/v1/analises").GetProperty("post").GetProperty("description").GetString()!, StringComparison.Ordinal);
+        Assert.Contains("resumo=false", paths.GetProperty("/api/v1/analises").GetProperty("post").GetProperty("description").GetString()!, StringComparison.Ordinal);
         Assert.True(paths.GetProperty("/api/v1/analises").GetProperty("post").GetProperty("responses").GetProperty("200").GetProperty("content").TryGetProperty("application/json", out _));
     }
 
@@ -63,22 +71,24 @@ public sealed class SwaggerTests
         Assert.Equal(HttpStatusCode.Forbidden, deniedDocument.StatusCode);
     }
 
-    /// <summary>Modo local documentado permite testar leitura Latin-1 sem dependências de análise.</summary>
+    /// <summary>Modo local documentado permite analisar sem JWT e os bytes Latin-1 chegam intactos (hash do documento).</summary>
     [Fact, Trait("Category", "Integration")]
     public async Task LocalModeDoesNotRequireJwtAndPreservesUploadedBytes()
     {
         await using var host = Host(local: true); host.UseKestrel(0); using var client = host.CreateClient();
         using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json", Token));
         Assert.True(!document.RootElement.TryGetProperty("components", out var components) || !components.TryGetProperty("securitySchemes", out _));
-        var mediaType = document.RootElement.GetProperty("paths").GetProperty("/api/v1/sped/leitura").GetProperty("post")
+        var mediaType = document.RootElement.GetProperty("paths").GetProperty("/api/v1/analises").GetProperty("post")
             .GetProperty("requestBody").GetProperty("content").EnumerateObject().First().Name;
-        using var content = new ByteArrayContent(Encoding.Latin1.GetBytes("|0000|006|\r\n|Z999|João||0001|\r\n|9999|3|\r\n"));
+        var bytes = Encoding.Latin1.GetBytes("|0000|006|0|||01012020|31012020|João Ltda|\r\n|9999|2|\r\n");
+        using var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
-        using var response = await client.PostAsync("/api/v1/sped/leitura", content, Token);
+        using var response = await client.PostAsync("/api/v1/analises?resumo=false", content, Token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var reading = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
-        Assert.Equal("João", reading.RootElement.GetProperty("document").GetProperty("records")[1].GetProperty("fields")[0].GetString());
-        Assert.Equal("not_performed", reading.RootElement.GetProperty("fiscalValidationStatus").GetString());
+        using var analysis = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)),
+            analysis.RootElement.GetProperty("document").GetProperty("sha256").GetString());
+        Assert.Equal("2.1", analysis.RootElement.GetProperty("contractVersion").GetString());
     }
 
     /// <summary>Adicionar Swagger não publica UI ou documento em ambiente normal.</summary>
@@ -97,6 +107,7 @@ public sealed class SwaggerTests
         services =>
         {
             services.AddSingleton<IStartupFilter, HttpsTestRequests>();
+            services.RemoveAll<IAnalysisLedger>(); services.AddSingleton<IAnalysisLedger>(new MemoryAnalysisLedger());
             if (!local && environment == "Development")
             {
                 // Configuração do factory chega após a seleção do modo local no host; escolhe JWT explicitamente para este cenário.

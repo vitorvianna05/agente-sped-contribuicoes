@@ -1,0 +1,2286 @@
+{
+  "versao": "efd-006-v1",
+  "codVer": "006",
+  "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021); SHA-256 60eace459169238808e3e745e952fcbbbd2af6b7f933b043e8c9692b68f4d08b",
+  "observacao": "Escopo inicial do catálogo v1 (proposto, aprovação fiscal pendente). Tipo D = data DDMMAAAA; N = numérico com vírgula decimal; tamanho só quando fixo.",
+  "blocos": [
+    "0",
+    "A",
+    "C",
+    "D",
+    "F",
+    "I",
+    "M",
+    "P",
+    "1",
+    "9"
+  ],
+  "registros": {
+    "0000": {
+      "nivel": 0,
+      "pai": null,
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0000, p.66–67",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_VER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 3
+        },
+        {
+          "nome": "TIPO_ESCRIT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "IND_SIT_ESP",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "nome": "NUM_REC_ANTERIOR",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "DT_INI",
+          "tipo": "D",
+          "obrigatorio": true
+        },
+        {
+          "nome": "DT_FIN",
+          "tipo": "D",
+          "obrigatorio": true
+        },
+        {
+          "nome": "NOME",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "CNPJ",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        },
+        {
+          "nome": "UF",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "COD_MUN",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 7
+        },
+        {
+          "nome": "SUFRAMA",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "IND_NAT_PJ",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "10"
+          ]
+        },
+        {
+          "nome": "IND_ATIV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "9"
+          ]
+        }
+      ]
+    },
+    "0001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "0100": {
+      "nivel": 2,
+      "pai": "0001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0100 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NOME",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "CPF",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 11
+        },
+        {
+          "nome": "CRC",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "CNPJ",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        },
+        {
+          "nome": "CEP",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 8
+        },
+        {
+          "nome": "END",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "NUM",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COMPL",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "BAIRRO",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "FONE",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "FAX",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "EMAIL",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_MUN",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 7
+        }
+      ]
+    },
+    "0110": {
+      "nivel": 2,
+      "pai": "0001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0110 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_INC_TRIB",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "nome": "IND_APRO_CRED",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "nome": "COD_TIPO_CONT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "nome": "IND_REG_CUM",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "1",
+            "2",
+            "9"
+          ]
+        }
+      ]
+    },
+    "0140": {
+      "nivel": 2,
+      "pai": "0001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0140 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_EST",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "NOME",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "CNPJ",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        },
+        {
+          "nome": "UF",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "IE",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_MUN",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 7
+        },
+        {
+          "nome": "IM",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "SUFRAMA",
+          "tipo": "C",
+          "obrigatorio": false
+        }
+      ]
+    },
+    "0150": {
+      "nivel": 3,
+      "pai": "0140",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0150 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_PART",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "NOME",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "COD_PAIS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        },
+        {
+          "nome": "CNPJ",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        },
+        {
+          "nome": "CPF",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 11
+        },
+        {
+          "nome": "IE",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_MUN",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 7
+        },
+        {
+          "nome": "SUFRAMA",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "END",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "NUM",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COMPL",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "BAIRRO",
+          "tipo": "C",
+          "obrigatorio": false
+        }
+      ]
+    },
+    "0190": {
+      "nivel": 3,
+      "pai": "0140",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0190 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "UNID",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "DESCR",
+          "tipo": "C",
+          "obrigatorio": true
+        }
+      ]
+    },
+    "0200": {
+      "nivel": 3,
+      "pai": "0140",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0200 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_ITEM",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "DESCR_ITEM",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "COD_BARRA",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_ANT_ITEM",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "UNID_INV",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "TIPO_ITEM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09",
+            "10",
+            "99"
+          ]
+        },
+        {
+          "nome": "COD_NCM",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "EX_IPI",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_GEN",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0
+        },
+        {
+          "nome": "COD_LST",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "ALIQ_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        }
+      ]
+    },
+    "0500": {
+      "nivel": 2,
+      "pai": "0001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0500 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "DT_ALT",
+          "tipo": "D",
+          "obrigatorio": true
+        },
+        {
+          "nome": "COD_NAT_CC",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "09"
+          ]
+        },
+        {
+          "nome": "IND_CTA",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "S",
+            "A"
+          ]
+        },
+        {
+          "nome": "NIVEL",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        },
+        {
+          "nome": "COD_CTA",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "NOME_CTA",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "COD_CTA_REF",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "CNPJ_EST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        }
+      ]
+    },
+    "0990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 0990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_0",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "A001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro A001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "A990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro A990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_A",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "C001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro C001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "C990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro C990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_C",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "D001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro D001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "D990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro D990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_D",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "F001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro F001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "F990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro F990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_F",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "I001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro I001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "I990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro I990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_I",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "M001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "M990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_M",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "P001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro P001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "P990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro P990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_P",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "1001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 1001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "1990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 1990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_1",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "9001": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 9001 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    "C010": {
+      "nivel": 2,
+      "pai": "C001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro C010 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "CNPJ",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 14
+        },
+        {
+          "nome": "IND_ESCRI",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "dominio": [
+            "1",
+            "2"
+          ]
+        }
+      ]
+    },
+    "C100": {
+      "nivel": 3,
+      "pai": "C010",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro C100 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "IND_OPER",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "IND_EMIT",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "COD_PART",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_MOD",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "COD_SIT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "SER",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "NUM_DOC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        },
+        {
+          "nome": "CHV_NFE",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 44
+        },
+        {
+          "nome": "DT_DOC",
+          "tipo": "D",
+          "obrigatorio": false
+        },
+        {
+          "nome": "DT_E_S",
+          "tipo": "D",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_DOC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_PGTO",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_DESC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_ABAT_NT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_MERC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_FRT",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_FRT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_SEG",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_OUT_DA",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_ICMS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_ICMS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_IPI",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_PIS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_COFINS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        }
+      ]
+    },
+    "C170": {
+      "nivel": 4,
+      "pai": "C100",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro C170 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NUM_ITEM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        },
+        {
+          "nome": "COD_ITEM",
+          "tipo": "C",
+          "obrigatorio": true
+        },
+        {
+          "nome": "DESCR_COMPL",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "QTD",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 5
+        },
+        {
+          "nome": "UNID",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_ITEM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_DESC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_MOV",
+          "tipo": "C",
+          "obrigatorio": false,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "CST_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0
+        },
+        {
+          "nome": "CFOP",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 0,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_NAT",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_BC_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_ICMS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_ICMS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_ICMS_ST",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_APUR",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "CST_IPI",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "COD_ENQ",
+          "tipo": "C",
+          "obrigatorio": false
+        },
+        {
+          "nome": "VL_BC_IPI",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_IPI",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_IPI",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "CST_PIS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_PIS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "CST_COFINS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_COFINS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "COD_CTA",
+          "tipo": "C",
+          "obrigatorio": false
+        }
+      ]
+    },
+    "M100": {
+      "nivel": 2,
+      "pai": "M001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M100 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 3
+        },
+        {
+          "nome": "IND_CRED_ORI",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "VL_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_PIS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_CRED",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CRED_DIF",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CRED_DISP",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_DESC_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "VL_CRED_DESC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "SLD_CRED",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M105": {
+      "nivel": 3,
+      "pai": "M100",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M105 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NAT_BC_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "CST_PIS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_BC_PIS_TOT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_PIS_CUM",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_PIS_NC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "QUANT_BC_PIS_TOT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "QUANT_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "DESC_CRED",
+          "tipo": "C",
+          "obrigatorio": false
+        }
+      ]
+    },
+    "M200": {
+      "nivel": 2,
+      "pai": "M001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M200 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "VL_TOT_CONT_NC_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CRED_DESC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CRED_DESC_ANT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_NC_DEV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_RET_NC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_OUT_DED_NC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_NC_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_CUM_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_RET_CUM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_OUT_DED_CUM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_CUM_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M205": {
+      "nivel": 3,
+      "pai": "M200",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M205 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NUM_CAMPO",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2,
+          "dominio": [
+            "08",
+            "12"
+          ]
+        },
+        {
+          "nome": "COD_REC",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 6
+        },
+        {
+          "nome": "VL_DEBITO",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M210": {
+      "nivel": 3,
+      "pai": "M200",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M210 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_CONT",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_REC_BRT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_CONT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_CONT_AJUS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_PIS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_PIS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_CONT_APUR",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_DIFER",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_DIFER_ANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M500": {
+      "nivel": 2,
+      "pai": "M001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M500 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 3
+        },
+        {
+          "nome": "IND_CRED_ORI",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "VL_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_COFINS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_CRED",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CRED_DIFER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CRED_DISP",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "IND_DESC_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "dominio": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "nome": "VL_CRED_DESC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "SLD_CRED",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M505": {
+      "nivel": 3,
+      "pai": "M500",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M505 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NAT_BC_CRED",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "CST_COFINS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_BC_COFINS_TOT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_COFINS_CUM",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_COFINS_NC",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "QUANT_BC_COFINS_TOT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "QUANT_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "DESC_CRED",
+          "tipo": "C",
+          "obrigatorio": false
+        }
+      ]
+    },
+    "M600": {
+      "nivel": 2,
+      "pai": "M001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M600 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "VL_TOT_CONT_NC_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CRED_DESC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CRED_DESC_ANT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_NC_DEV",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_RET_NC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_OUT_DED_NC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_NC_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_CUM_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_RET_CUM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_OUT_DED_CUM",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_CUM_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_TOT_CONT_REC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M605": {
+      "nivel": 3,
+      "pai": "M600",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M605 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "NUM_CAMPO",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2,
+          "dominio": [
+            "08",
+            "12"
+          ]
+        },
+        {
+          "nome": "COD_REC",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 6
+        },
+        {
+          "nome": "VL_DEBITO",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "M610": {
+      "nivel": 3,
+      "pai": "M600",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro M610 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "COD_CONT",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 2
+        },
+        {
+          "nome": "VL_REC_BRT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_CONT",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_BC_CONT_AJUS",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "ALIQ_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "QUANT_BC_COFINS",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 3
+        },
+        {
+          "nome": "ALIQ_COFINS_QUANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 4
+        },
+        {
+          "nome": "VL_CONT_APUR",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_ACRES",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_AJUS_REDUC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_DIFER",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_DIFER_ANT",
+          "tipo": "N",
+          "obrigatorio": false,
+          "decimais": 2
+        },
+        {
+          "nome": "VL_CONT_PER",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 2
+        }
+      ]
+    },
+    "9900": {
+      "nivel": 2,
+      "pai": "9001",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 9900 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "REG_BLC",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_REG_BLC",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "9990": {
+      "nivel": 1,
+      "pai": "0000",
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 9990 (página a confirmar)",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN_9",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    },
+    "9999": {
+      "nivel": 0,
+      "pai": null,
+      "fonte": "Guia Prático EFD-Contribuições 1.35 (18/06/2021), Registro 9999, p.416",
+      "campos": [
+        {
+          "nome": "REG",
+          "tipo": "C",
+          "obrigatorio": true,
+          "tamanhoFixo": 4
+        },
+        {
+          "nome": "QTD_LIN",
+          "tipo": "N",
+          "obrigatorio": true,
+          "decimais": 0
+        }
+      ]
+    }
+  }
+}
