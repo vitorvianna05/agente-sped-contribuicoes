@@ -432,3 +432,10 @@ T049 concluída: KnowledgeLimitationsJourneyTests cobre todas as categorias do c
 falha, timeout e cancelamento com contagem de tentativas e auditoria
 ([evidência](validation/us3.md)). T044/T045 seguem abertas. A Api.RAG real também passou a ser
 servida a outro processo (`--rag-server`) para o AG013 da feature 002. Suíte: 103 testes.
+
+## Histórico — corte de relevância da consulta (2026-12-07)
+
+T088 concluída. ADR 0012: `Retrieval:MinTopScore` (0,35 para `text-embedding-3-small`) devolve
+`insufficient_evidence`/`BELOW_RELEVANCE_THRESHOLD` quando o melhor cosseno fica abaixo do corte.
+Calibração no Guia 1.35: perguntas do guia 0,40–0,77; fora do assunto 0,14–0,29. Testes:
+`ConsultaForaDoAssuntoFicaAbaixoDoCorteDeRelevancia` e validação da opção. Api.RAG 119 testes.

@@ -31,7 +31,8 @@ Não aceitar topK, limiar, perfil arbitrário, identidade, bypass de versão ou 
 em argumentos. O servidor usa o perfil configurado: `Retrieval:AdoptedProfileId` ou, se vazio, o
 único perfil de `Processing:Profiles`, compatível com provedor/modelo/dimensão de `Embeddings`
 ([ADR 0009](../adrs/0009-simplificacao-ingestao-busca.md)); `TopK` ausente = 5 e `Threshold`
-ausente = sem corte. Perfil ausente, ambíguo ou incompatível é falha de configuração
+ausente = sem corte. `Retrieval:MinTopScore` (fora do perfil, [ADR 0012](../adrs/0012-corte-relevancia-consulta.md))
+corta a consulta inteira quando o melhor cosseno fica abaixo dele. Perfil ausente, ambíguo ou incompatível é falha de configuração
 (`PROFILE_INCOMPATIBLE`), não consulta concluída sem evidência. Strings vazias são inválidas mesmo com formato JSON válido.
 Tamanhos máximos e timeout devem vir de configuração finita P04, aplicada além do schema.
 
@@ -47,6 +48,8 @@ por modelo; não existe gerador de parecer nesta feature.
   ou que a análise está conforme. Incluir limitação de cobertura; suficiência fiscal não é aferida.
 - `insufficient_evidence`: busca concluída sem evidência elegível suficiente conforme política
   avaliada, com limitação explícita. Pode incluir evidências parciais; não fabricar referência.
+  Limitações: `NO_ELIGIBLE_EVIDENCE` (nenhum trecho elegível) ou `BELOW_RELEVANCE_THRESHOLD`
+  (melhor cosseno abaixo de `Retrieval:MinTopScore`; evidences vazio).
 - `invalid_context`: tipo/versão/contexto de negócio insuficiente; não presumir versão. Formato
   inválido continua erro de protocolo/schema. O cliente pode corrigir o contexto, não fazer retry cego.
 - `reference_unavailable`: referência inexistente (ou com tombstone de expurgo anterior à

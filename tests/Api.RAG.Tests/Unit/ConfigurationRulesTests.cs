@@ -28,6 +28,21 @@ public sealed class ConfigurationRulesTests
         Assert.Equal("PROFILE_INCOMPATIBLE", Assert.Throws<KnowledgeException>(() => RagOptionsValidator.OperationalProfile(ambiguous)).Code);
     }
 
+    /// <summary>Retrieval:MinTopScore é similaridade de cosseno: fora de [-1, 1] ou não finito é recusado.</summary>
+    [Theory, Trait("Category", "Unit")]
+    [InlineData(1.5)]
+    [InlineData(-1.5)]
+    [InlineData(double.NaN)]
+    public void MinTopScoreForaDoIntervaloFalha(double valor)
+    {
+        var options = new RagOptions();
+        options.Retrieval.MinTopScore = valor;
+        var result = new RagOptionsValidator().Validate(null, options);
+        Assert.Contains(result.Failures!, failure => failure.Contains("Retrieval:MinTopScore", StringComparison.Ordinal));
+        options.Retrieval.MinTopScore = 0.35;
+        Assert.DoesNotContain(new RagOptionsValidator().Validate(null, options).Failures ?? [], failure => failure.Contains("Retrieval:MinTopScore", StringComparison.Ordinal));
+    }
+
     /// <summary>Startup não aceita limites ausentes.</summary>
     [Fact]
     [Trait("Category", "Unit")]

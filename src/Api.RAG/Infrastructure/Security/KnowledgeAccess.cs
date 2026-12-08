@@ -11,6 +11,7 @@ internal sealed class KnowledgeAccess(IAuthorizationService authorization, IOpti
 {
     public int QueryLimit => options.Value.Retrieval.MaxQueryCharacters!.Value;
     public TimeSpan QueryTimeout => TimeSpan.FromSeconds(options.Value.Retrieval.TimeoutSeconds!.Value);
+    public double? MinTopScore => options.Value.Retrieval.MinTopScore;
     public async Task<(string Principal, string? Organization)> RequireAsync(ClaimsPrincipal principal, string permission, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

@@ -156,6 +156,12 @@ internal sealed class RetrievalOptions
     public string? AdoptedProfileId { get; set; }
     public int? MaxQueryCharacters { get; set; }
     public int? TimeoutSeconds { get; set; }
+    /// <summary>
+    /// Relevância mínima da consulta (ADR 0012): se a melhor similaridade de cosseno entre os resultados ficar abaixo,
+    /// a busca devolve insufficient_evidence (BELOW_RELEVANCE_THRESHOLD). Fora do perfil: mudar não exige reingestão.
+    /// Ausente = sem corte. Calibrar por modelo de embedding.
+    /// </summary>
+    public double? MinTopScore { get; set; }
 }
 
 internal sealed class EmbeddingOptions

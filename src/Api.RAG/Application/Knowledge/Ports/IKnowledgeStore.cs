@@ -40,4 +40,6 @@ internal interface IKnowledgeAccess
     PerfilProcessamento OperationalProfile();
     int QueryLimit { get; }
     TimeSpan QueryTimeout { get; }
+    /// <summary>Retrieval:MinTopScore; nulo = sem corte de relevância da consulta.</summary>
+    double? MinTopScore { get; }
 }

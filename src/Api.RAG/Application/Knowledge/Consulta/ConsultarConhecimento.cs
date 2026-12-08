@@ -24,8 +24,16 @@ internal sealed class ConsultarConhecimento(IKnowledgeStore store, IKnowledgeAcc
             var response = await embeddings.Create(profile).GenerateAsync(new EmbeddingRequest(operation, correlation, query.ReplaceLineEndings("\n"),
                 profile.EmbeddingProvider, profile.EmbeddingModel, profile.EmbeddingDimensions), token);
             var found = await store.SearchAsync(response.Vector, query.ReplaceLineEndings("\n"), profile, type, layout, token);
-            return new EvidenceOutcome(found.Length == 0 ? "insufficient_evidence" : "evidence_found", found,
-                found.Length == 0 ? "NO_ELIGIBLE_EVIDENCE" : "FISCAL_SUFFICIENCY_NOT_ASSESSED");
+            if (found.Length == 0)
+            {
+                return new EvidenceOutcome("insufficient_evidence", [], "NO_ELIGIBLE_EVIDENCE");
+            }
+            // Consulta fora do assunto dos documentos: nenhum trecho próximo o bastante, nada é devolvido (ADR 0012).
+            if (access.MinTopScore is { } minimo && found.Max(evidence => evidence.Score ?? double.NegativeInfinity) < minimo)
+            {
+                return new EvidenceOutcome("insufficient_evidence", [], "BELOW_RELEVANCE_THRESHOLD");
+            }
+            return new EvidenceOutcome("evidence_found", found, "FISCAL_SUFFICIENCY_NOT_ASSESSED");
         }, cancellationToken);
 
     public Task<EvidenceOutcome> ResolveAsync(Guid reference, ClaimsPrincipal principal, string correlation, CancellationToken cancellationToken) =>

@@ -121,6 +121,9 @@ O exemplo Development traz o perfil `candidate` `d0c0a1e0-0000-4000-8000-0000000
   aplicabilidade do documento (ex.: `EFD-Contribuicoes` / `1.35`). Sem `Threshold` não há corte
   de similaridade; sem `TopK`, até 5 trechos. A busca é híbrida (cosseno + texto em português,
   fundidos por RRF): a ordem é a da fusão e `score` continua sendo o cosseno (ADR 0011).
+- `Retrieval:MinTopScore` (0,35 nos exemplos, ADR 0012): se o melhor cosseno da consulta ficar
+  abaixo, a busca devolve `insufficient_evidence`/`BELOW_RELEVANCE_THRESHOLD` e a Api.Agente
+  responde `no_evidence` sem chamar o LLM. Fora do perfil: ajustar não exige reingestão.
 - Relevância: `./scripts/local/avaliar-busca.ps1 -Detalhar` roda as consultas de
   `specs/001-base-fiscal-versionada/evaluation/busca-guia-1.35.json` no MCP local e mostra
   hit@k/MRR (exige o Guia 1.35 ingerido; conjunto técnico, não aprovado).

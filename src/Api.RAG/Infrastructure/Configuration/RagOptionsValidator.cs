@@ -31,6 +31,11 @@ internal sealed class RagOptionsValidator(bool allowSynthetic = false, bool allo
             errors.Add("Limites, timeout, tentativas e lease devem ser finitos e explícitos. Chaves ausentes ou inválidas: " + string.Join(", ", invalidLimits) + ".");
         }
 
+        if (options.Retrieval.MinTopScore is { } minTopScore && (!double.IsFinite(minTopScore) || minTopScore is < -1 or > 1))
+        {
+            errors.Add("Retrieval:MinTopScore deve estar entre -1 e 1 (similaridade de cosseno) ou ausente.");
+        }
+
         var localAuthentication = allowDevelopment && options.Authentication.DisabledForDevelopment;
         if (options.Authentication.DisabledForDevelopment && !allowDevelopment)
         {

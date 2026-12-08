@@ -82,6 +82,31 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
             await Task.WhenAll(results.Select(result => QueryResultAsync(result.CorrelationId))));
     }
 
+    /// <summary>
+    /// Retrieval:MinTopScore (ADR 0012): consulta cujo melhor trecho passa o Threshold do perfil mas fica abaixo do corte
+    /// da consulta vira insufficient_evidence com BELOW_RELEVANCE_THRESHOLD e sem evidências; acima do corte, evidências normais.
+    /// </summary>
+    [Fact, Trait("Category", "Integration")]
+    public async Task ConsultaForaDoAssuntoFicaAbaixoDoCorteDeRelevancia()
+    {
+        await using var host = new RagTestHost(database.Options.ConnectionStrings.Rag, new Dictionary<string, string?> { ["Retrieval:MinTopScore"] = "0.9" });
+        var provider = new ControlledProvider();
+        await using var application = CompleteRagJourneyTests.Application(host, provider);
+        using var client = IngestionContractTests.Client(host, scopes: Scopes, application: application);
+        var type = await PublishAsync(client);
+
+        var relevante = await Search(client, type, "synthetic-layout");
+        Assert.Equal("evidence_found", relevante.Status);
+        Assert.All(relevante.Evidences, evidence => Assert.True(evidence.Score >= 0.9));
+
+        provider.Mode = "partial";
+        var fora = await Search(client, type, "synthetic-layout");
+        Assert.Equal(("insufficient_evidence", "BELOW_RELEVANCE_THRESHOLD"), (fora.Status, Assert.Single(fora.Limitations).Code));
+        Assert.Empty(fora.Evidences);
+        Assert.Null(fora.Error);
+        Assert.Equal("insufficient_evidence", await QueryResultAsync(fora.CorrelationId));
+    }
+
     /// <summary>Timeout do provedor em todas as tentativas vira technical_failure retentável, com cada tentativa medida.</summary>
     [Fact, Trait("Category", "Integration")]
     public async Task ProviderTimeoutIsMeasuredPerAttemptAndClassified()
@@ -184,7 +209,8 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
                     await Task.Delay(Timeout.Infinite, cancellationToken);
                     break;
             }
-            return new EmbeddingResponse([1, 0, 0], EmbeddingTokens: 10);
+            // "partial": consulta pouco relacionada (cosseno ~0,71 com os trechos), acima do Threshold do perfil (0,5).
+            return new EmbeddingResponse(Mode == "partial" ? [1, 1, 0] : [1, 0, 0], EmbeddingTokens: 10);
         }
     }
 }

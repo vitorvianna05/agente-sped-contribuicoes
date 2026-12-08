@@ -13,7 +13,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Api.RAG.Tests.Fixtures;
 
-internal sealed class RagTestHost(string? connectionString = null) : WebApplicationFactory<Program>
+internal sealed class RagTestHost(string? connectionString = null, IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
 {
     public SymmetricSecurityKey SigningKey { get; } = new(RandomNumberGenerator.GetBytes(64));
     public ControlledTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
@@ -32,6 +32,7 @@ internal sealed class RagTestHost(string? connectionString = null) : WebApplicat
                 ["ConnectionStrings:RagMigration"] = null,
                 ["Processing:EmbeddingStageEnabled"] = "false"
             });
+            if (settings is not null) { configuration.AddInMemoryCollection(settings); }
         });
         builder.ConfigureTestServices(services =>
         {
