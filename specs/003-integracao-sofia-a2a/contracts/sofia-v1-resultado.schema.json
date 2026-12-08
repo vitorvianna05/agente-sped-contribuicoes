@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sofia-v1-resultado.schema.json",
+  "title": "ResultadoAnaliseSofia 1.0",
+  "description": "JSON UTF-8 no TextPart do Artifact da Task completed devolvida à SOFIA. Regras que o schema não expressa: IDs iguais aos da solicitação, idAgente igual ao do Agent Card, idDocumentos só da solicitação, idAchado único.",
+  "type": "object",
+  "required": ["versaoContrato", "idExecucao", "idSolicitacao", "agente", "status", "analise", "achados"],
+  "properties": {
+    "versaoContrato": { "const": "1.0" },
+    "idExecucao": { "type": "string", "format": "uuid" },
+    "idSolicitacao": { "type": "string", "format": "uuid" },
+    "agente": {
+      "type": "object",
+      "required": ["idAgente", "nome"],
+      "properties": {
+        "idAgente": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "status": { "enum": ["concluido", "parcial", "erro"] },
+    "analise": { "type": "string", "minLength": 1 },
+    "achados": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["idAchado", "descricao", "idDocumentos", "evidencias"],
+        "properties": {
+          "idAchado": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "descricao": { "type": "string", "minLength": 1 },
+          "idDocumentos": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "evidencias": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "severidade": { "enum": ["baixa", "media", "alta", "critica", null] }
+        }
+      }
+    },
+    "observacoes": { "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
+    "erro": {
+      "type": ["object", "null"],
+      "required": ["codigo", "mensagem"],
+      "properties": {
+        "codigo": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "mensagem": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "status": { "const": "erro" } } }, "then": { "required": ["erro"], "properties": { "erro": { "type": "object" } } } },
+    { "if": { "properties": { "status": { "const": "concluido" } } }, "then": { "properties": { "erro": { "type": "null" } } } }
+  ]
+}

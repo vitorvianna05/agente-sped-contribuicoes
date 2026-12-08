@@ -20,5 +20,8 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <Using Include="Xunit" />
     <None Update="Fixtures/Sped/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- AA002: exemplos e schemas documentados da Feature 003 são as próprias fixtures (sem cópia). -->
+    <None Include="../../specs/003-integracao-sofia-a2a/examples/*.json;../../specs/003-integracao-sofia-a2a/contracts/*.schema.json"
+          Link="Fixtures/Sofia/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

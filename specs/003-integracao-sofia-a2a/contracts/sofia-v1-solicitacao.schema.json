@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sofia-v1-solicitacao.schema.json",
+  "title": "SolicitacaoAnaliseSofia 1.0",
+  "description": "JSON UTF-8 no TextPart da Message A2A (message/send) enviada pela SOFIA. Limites de tamanho são configuração do agente (AA001). Campos novos opcionais são tolerados na v1.",
+  "type": "object",
+  "required": ["versaoContrato", "idExecucao", "idSolicitacao", "usuario", "pergunta", "documentos"],
+  "properties": {
+    "versaoContrato": { "const": "1.0" },
+    "idExecucao": { "type": "string", "format": "uuid" },
+    "idSolicitacao": { "type": "string", "format": "uuid" },
+    "usuario": {
+      "type": "object",
+      "required": ["nome"],
+      "properties": {
+        "nome": { "type": "string", "minLength": 1, "maxLength": 256, "description": "Contexto de negócio; não é identidade nem autorização." }
+      }
+    },
+    "pergunta": { "type": "string", "minLength": 1 },
+    "documentos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["idDocumento", "nome", "texto"],
+        "properties": {
+          "idDocumento": { "type": "string", "minLength": 1, "maxLength": 256, "description": "Único na solicitação." },
+          "nome": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "tipo": { "type": ["string", "null"], "maxLength": 256, "description": "MIME opcional." },
+          "texto": { "type": "string", "minLength": 1, "description": "Texto extraído; tratado como dado não confiável." }
+        }
+      }
+    },
+    "contexto": {
+      "type": ["object", "null"],
+      "properties": {
+        "idioma": { "type": ["string", "null"], "maxLength": 256 },
+        "instrucoes": { "type": ["string", "null"], "description": "Dado, não prompt de controle." }
+      }
+    }
+  }
+}

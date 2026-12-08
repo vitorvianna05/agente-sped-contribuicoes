@@ -1,6 +1,9 @@
 # Perfil de integração SOFIA — contrato de negócio 1.0
 
-Estado: contrato documentado; nenhum handler A2A ou DTO SOFIA executável foi criado.
+Estado: DTOs e validação executáveis (AA002, `src/Api.Agente/A2a/Contracts/`); nenhum handler
+A2A ou Agent Card ainda. Schemas: [solicitação](sofia-v1-solicitacao.schema.json),
+[resultado](sofia-v1-resultado.schema.json). Campos desconhecidos são tolerados (v1 compatível);
+`erro` é obrigatório em status erro e proibido em concluido.
 Referência lida: skills locais sofia-a2a-contrato/references/contrato-sofia-v1.md e
 exemplos-a2a-v03.md. Perfil de transporte: A2A v0.3.x, JSON-RPC 2.0.
 [Especificação oficial fixada](https://a2a-protocol.org/v0.3.0/specification/).
