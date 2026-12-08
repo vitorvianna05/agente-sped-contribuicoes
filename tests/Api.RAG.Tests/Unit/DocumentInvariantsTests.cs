@@ -13,9 +13,9 @@ namespace Api.RAG.Tests.Unit;
 /// <summary>Modelos e segmentação sintéticos; nenhum conteúdo é regra fiscal oficial.</summary>
 public sealed class DocumentInvariantsTests
 {
-    internal static PerfilProcessamento Profile => new(Guid.Parse("10000000-0000-0000-0000-000000000001"),
+    internal static ConfiguracaoProcessamento Configuration => new(
         "pdfpig-0.1.16-reading-order-v1", "line-endings-v1", "token-window", 3, 1, "whitespace-v1",
-        "Fake", "synthetic-vector-v1", 3, "cosine", "line-endings-v1", 3, 0.5, null, "candidate");
+        "Fake", "synthetic-vector-v1", 3, "cosine");
 
     /// <summary>Janela preserva posição, repetição e página sem fabricar rótulo impresso.</summary>
     [Fact, Trait("Category", "Unit")]
@@ -23,7 +23,7 @@ public sealed class DocumentInvariantsTests
     {
         const string text = "alpha beta gamma delta epsilon";
         var pages = new[] { new ExtractedPage(1, text, null), new ExtractedPage(2, text, null) };
-        var chunks = new TokenWindowSegmenter().Segment(pages, Profile, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var chunks = new TokenWindowSegmenter().Segment(pages, Configuration, Guid.NewGuid(), DateTimeOffset.UtcNow);
         Assert.Equal(4, chunks.Count);
         Assert.Equal("alpha beta gamma", chunks[0].Text);
         Assert.Equal("gamma delta epsilon", chunks[1].Text);
@@ -43,16 +43,16 @@ public sealed class DocumentInvariantsTests
     public void StructuralWindowsDoNotJoinParagraphs()
     {
         var chunks = new TokenWindowSegmenter().Segment([new(1, "alpha beta\n\ngamma delta", null)],
-            Profile with { SegmentationStrategy = "structural" }, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            Configuration with { SegmentationStrategy = "structural" }, Guid.NewGuid(), DateTimeOffset.UtcNow);
         Assert.Equal<string>(["alpha beta", "gamma delta"], chunks.Select(chunk => chunk.Text));
     }
 
     /// <summary>Configuração inválida e mudança de conteúdo não viram geração publicada.</summary>
     [Fact, Trait("Category", "Unit")]
-    public void DomainRejectsInvalidProfileLocationContentAndTransitions()
+    public void DomainRejectsInvalidConfigurationLocationContentAndTransitions()
     {
-        Assert.Throws<KnowledgeException>(() => (Profile with { OverlapTokens = 3 }).Validate());
-        Assert.Throws<KnowledgeException>(() => (Profile with { AdoptionState = "adopted" }).Validate());
+        Assert.Throws<KnowledgeException>(() => (Configuration with { OverlapTokens = 3 }).Validate());
+        Assert.Throws<KnowledgeException>(() => (Configuration with { EmbeddingMetric = "dot" }).Validate());
         Assert.Throws<KnowledgeException>(() => new Localizacao("unavailable", [1], [], null, "unknown").Validate());
         Assert.Throws<KnowledgeException>(() => new Localizacao("available", [], [], null, null).Validate());
         new Trecho(Guid.NewGuid(), Guid.NewGuid(), 0, "synthetic", ContentHash.Compute("synthetic"u8),
@@ -63,7 +63,7 @@ public sealed class DocumentInvariantsTests
             "unpublished", null, null, null, null, Guid.NewGuid(), DateTimeOffset.UtcNow);
         version.AssertSameContent(hash);
         Assert.Equal("VERSION_CONTENT_CONFLICT", Assert.Throws<KnowledgeException>(() => version.AssertSameContent(ContentHash.Compute("other"u8))).Code);
-        var generation = new GeracaoProcessamento(Guid.NewGuid(), version.DocumentVersionId, Guid.NewGuid(), Profile.ProfileId,
+        var generation = new GeracaoProcessamento(Guid.NewGuid(), version.DocumentVersionId, Guid.NewGuid(),
             hash, "queued", DateTimeOffset.UtcNow);
         Assert.Throws<KnowledgeException>(() => generation.Finish("succeeded", DateTimeOffset.UtcNow, hash, null));
         var completed = generation.Start().Finish("succeeded", DateTimeOffset.UtcNow, hash, null);

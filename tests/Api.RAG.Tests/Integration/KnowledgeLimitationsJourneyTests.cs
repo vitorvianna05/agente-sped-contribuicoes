@@ -66,7 +66,7 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
         Assert.Equal(("technical_failure", "KNOWLEDGE_NOT_RETRIEVED"), (failure.Status, Assert.Single(failure.Limitations).Code));
         Assert.Equal(("DEPENDENCY_UNAVAILABLE", true), (failure.Error!.Code, failure.Error.Retryable));
         Assert.Empty(failure.Evidences);
-        // Embeddings:MaxAttempts = 2 no perfil sintético: duas tentativas, ambas medidas como falha.
+        // Embeddings:MaxAttempts = 2 na configuração sintética: duas tentativas, ambas medidas como falha.
         Assert.Equal(2, provider.Calls - callsBefore);
         Assert.Equal(["failed", "failed"], await AttemptsAsync(failure.CorrelationId));
 
@@ -83,7 +83,7 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
     }
 
     /// <summary>
-    /// Retrieval:MinTopScore (ADR 0012): consulta cujo melhor trecho passa o Threshold do perfil mas fica abaixo do corte
+    /// Retrieval:MinTopScore (ADR 0012): consulta cujo melhor trecho passa o Retrieval:Threshold mas fica abaixo do corte
     /// da consulta vira insufficient_evidence com BELOW_RELEVANCE_THRESHOLD e sem evidências; acima do corte, evidências normais.
     /// </summary>
     [Fact, Trait("Category", "Integration")]
@@ -153,7 +153,7 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
         Assert.Equal("cancelled", await QueryResultAsync(correlation));
     }
 
-    /// <summary>Publica um PDF sintético com tipo exclusivo (registra o perfil) e devolve o tipo.</summary>
+    /// <summary>Publica um PDF sintético com tipo exclusivo e devolve o tipo.</summary>
     private static async Task<string> PublishAsync(HttpClient client)
     {
         var type = "limitations-" + Guid.NewGuid().ToString("N");
@@ -209,7 +209,7 @@ public sealed class KnowledgeLimitationsJourneyTests(FoundationDatabase database
                     await Task.Delay(Timeout.Infinite, cancellationToken);
                     break;
             }
-            // "partial": consulta pouco relacionada (cosseno ~0,71 com os trechos), acima do Threshold do perfil (0,5).
+            // "partial": consulta pouco relacionada (cosseno ~0,71 com os trechos), acima do Retrieval:Threshold (0,5).
             return new EmbeddingResponse(Mode == "partial" ? [1, 1, 0] : [1, 0, 0], EmbeddingTokens: 10);
         }
     }

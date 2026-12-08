@@ -100,7 +100,7 @@ public sealed class Program
         builder.Services.AddScoped<IKnowledgeStore, KnowledgeRepository>();
         builder.Services.AddScoped<IKnowledgeAccess, KnowledgeAccess>();
         builder.Services.AddSingleton<IEmbeddingProvider, OpenAiEmbeddingService>();
-        builder.Services.AddScoped<IProfileEmbeddingProviderFactory, ProfileEmbeddingProviderFactory>();
+        builder.Services.AddScoped<IEmbeddingProviderFactory, EmbeddingProviderFactory>();
         builder.Services.AddScoped<ProcessarEmbeddings>();
         builder.Services.AddScoped<ConsultarConhecimento>();
         builder.Services.AddScoped<ConhecimentoService>();

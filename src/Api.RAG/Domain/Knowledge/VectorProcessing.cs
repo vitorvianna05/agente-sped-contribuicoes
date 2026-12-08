@@ -27,7 +27,7 @@ internal sealed record VectorProcessing(string State, int Attempts, Guid? Owner,
     {
         if (vector.Length != dimensions || vector.Any(value => !float.IsFinite(value)) || vector.All(value => value == 0))
         {
-            throw new KnowledgeException("PROFILE_INCOMPATIBLE");
+            throw new KnowledgeException("EMBEDDING_INCOMPATIBLE");
         }
     }
 }

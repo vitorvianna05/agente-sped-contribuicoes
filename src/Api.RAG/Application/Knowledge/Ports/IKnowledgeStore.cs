@@ -8,7 +8,7 @@ internal sealed record VectorChunk(Guid ChunkId, string Text, float[]? Vector, s
     /// <summary>Entrada do embedding: título da seção (quando houver) seguido do texto exato do trecho.</summary>
     public string EmbeddingInput => Section is null ? Text : Section + "\n" + Text;
 }
-internal sealed record EmbeddingJob(Guid GenerationId, Guid OperationId, Guid Owner, PerfilProcessamento Profile, VectorChunk[] Chunks, string CorrelationId);
+internal sealed record EmbeddingJob(Guid GenerationId, Guid OperationId, Guid Owner, ConfiguracaoProcessamento Configuration, VectorChunk[] Chunks, string CorrelationId);
 internal sealed record RetrievedEvidence(Guid ReferenceId, Guid SourceId, Guid DocumentVersionId, Guid GenerationId, Guid ChunkId,
     string Issuer, string OfficialIdentifier, string OfficialVersion, Uri OriginUri, string Text, string DocumentType,
     string LayoutVersion, string OfficialBasis, ValuesLocation Location, string ReferenceState, double? Score);
@@ -21,23 +21,28 @@ internal interface IKnowledgeStore
     Task SaveVectorAsync(EmbeddingJob job, Guid chunkId, float[] vector, DateTimeOffset at, CancellationToken cancellationToken);
     Task CompleteEmbeddingAsync(EmbeddingJob job, string? failure, DateTimeOffset at, CancellationToken cancellationToken);
     /// <summary>Busca híbrida: ranking vetorial e textual combinados por RRF; score devolvido é o cosseno.</summary>
-    Task<RetrievedEvidence[]> SearchAsync(float[] vector, string query, PerfilProcessamento profile, string type, string layout, CancellationToken cancellationToken);
+    /// <remarks>Só considera gerações processadas com o mesmo modelo/dimensão de <paramref name="configuration"/>.</remarks>
+    Task<RetrievedEvidence[]> SearchAsync(float[] vector, string query, ConfiguracaoProcessamento configuration, int topK, double? threshold,
+        string type, string layout, CancellationToken cancellationToken);
     Task<(RetrievedEvidence? Evidence, bool Purged)> ResolveAsync(Guid referenceId, CancellationToken cancellationToken);
     Task<Guid> BeginQueryAsync(string principal, string? organization, string correlation, DateTimeOffset at, CancellationToken cancellationToken);
     Task AuditQueryAsync(Guid queryId, string principal, string? organization, string correlation, string result, DateTimeOffset at, CancellationToken cancellationToken);
-    Task RequireProfileAsync(PerfilProcessamento profile, CancellationToken cancellationToken);
 }
 
-internal interface IProfileEmbeddingProviderFactory
+internal interface IEmbeddingProviderFactory
 {
-    IEmbeddingProvider Create(PerfilProcessamento profile);
+    IEmbeddingProvider Create(ConfiguracaoProcessamento configuration);
 }
 
 internal interface IKnowledgeAccess
 {
     Task<(string Principal, string? Organization)> RequireAsync(ClaimsPrincipal principal, string permission, CancellationToken cancellationToken);
-    /// <summary>Perfil usado pela busca: Retrieval:AdoptedProfileId ou, se omitido, o único perfil configurado.</summary>
-    PerfilProcessamento OperationalProfile();
+    /// <summary>Configuração vigente (Processing + Embeddings) usada para gerar o vetor da consulta.</summary>
+    ConfiguracaoProcessamento ProcessingConfiguration();
+    /// <summary>Retrieval:TopK; padrão 5.</summary>
+    int TopK { get; }
+    /// <summary>Retrieval:Threshold; nulo = sem corte de similaridade por trecho.</summary>
+    double? Threshold { get; }
     int QueryLimit { get; }
     TimeSpan QueryTimeout { get; }
     /// <summary>Retrieval:MinTopScore; nulo = sem corte de relevância da consulta.</summary>

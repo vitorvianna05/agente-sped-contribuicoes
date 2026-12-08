@@ -4,7 +4,7 @@ using Api.RAG.Domain.Knowledge;
 
 namespace Api.RAG.Application.Knowledge.Consulta;
 
-internal sealed class ConsultarConhecimento(IKnowledgeStore store, IKnowledgeAccess access, IProfileEmbeddingProviderFactory embeddings, TimeProvider clock)
+internal sealed class ConsultarConhecimento(IKnowledgeStore store, IKnowledgeAccess access, IEmbeddingProviderFactory embeddings, TimeProvider clock)
 {
     public Task<EvidenceOutcome> SearchAsync(string query, string type, string layout, ClaimsPrincipal principal, string correlation, CancellationToken cancellationToken) =>
         ExecuteAsync(principal, correlation, async (operation, token) =>
@@ -19,11 +19,12 @@ internal sealed class ConsultarConhecimento(IKnowledgeStore store, IKnowledgeAcc
                 return new EvidenceOutcome("invalid_context", [], "INVALID_CONTEXT");
             }
 
-            var profile = access.OperationalProfile();
-            await store.RequireProfileAsync(profile, token);
-            var response = await embeddings.Create(profile).GenerateAsync(new EmbeddingRequest(operation, correlation, query.ReplaceLineEndings("\n"),
-                profile.EmbeddingProvider, profile.EmbeddingModel, profile.EmbeddingDimensions), token);
-            var found = await store.SearchAsync(response.Vector, query.ReplaceLineEndings("\n"), profile, type, layout, token);
+            // Configuração atual, sem perfil nem conferência com o banco. Gerações de outro modelo/dimensão ficam fora da busca.
+            var configuration = access.ProcessingConfiguration();
+            var response = await embeddings.Create(configuration).GenerateAsync(new EmbeddingRequest(operation, correlation, query.ReplaceLineEndings("\n"),
+                configuration.EmbeddingProvider, configuration.EmbeddingModel, configuration.EmbeddingDimensions), token);
+            var found = await store.SearchAsync(response.Vector, query.ReplaceLineEndings("\n"), configuration, access.TopK, access.Threshold,
+                type, layout, token);
             if (found.Length == 0)
             {
                 return new EvidenceOutcome("insufficient_evidence", [], "NO_ELIGIBLE_EVIDENCE");

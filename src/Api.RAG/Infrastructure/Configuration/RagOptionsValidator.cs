@@ -91,31 +91,19 @@ internal sealed class RagOptionsValidator(bool allowSynthetic = false, bool allo
             errors.Add("Preços OpenAI devem ser não negativos e acompanhados de OpenAI:Pricing:Currency.");
         }
 
-        if (options.Processing.Profiles.Select(profile => Guid.TryParse(profile.Id, out var id) ? id : Guid.Empty).Distinct().Count() != options.Processing.Profiles.Length)
+        try
         {
-            errors.Add("Identificadores de perfis devem ser únicos.");
+            options.ProcessingConfiguration().Validate();
         }
-
-        foreach (var profile in options.Processing.Profiles)
+        catch (KnowledgeException)
         {
-            if (string.IsNullOrWhiteSpace(profile.Id) || profile.AdoptionState is not ("candidate" or "adopted") ||
-                profile.Dimensions <= 0 || profile.Metric != "cosine" ||
-                string.IsNullOrWhiteSpace(profile.EmbeddingProvider) || string.IsNullOrWhiteSpace(profile.EmbeddingModel))
-            {
-                errors.Add("Perfil de processamento inválido.");
-            }
-            if (profile.EmbeddingProvider == "Fake" && (!allowSynthetic || options.ConfigurationPurpose != "SyntheticTestsOnly_NotApprovedForProduction"))
-            {
-                errors.Add("Perfil Fake é exclusivo dos testes sintéticos.");
-            }
-            try
-            {
-                profile.ToDomain().Validate();
-            }
-            catch (KnowledgeException)
-            {
-                errors.Add("Perfil de extração/segmentação inválido ou incompleto.");
-            }
+            errors.Add("Configuração de processamento inválida. Verifique Processing:Segmenter (structural, token-window ou record-sections), " +
+                "Processing:NormalizationVersion (line-endings-v1 ou repeated-lines-v1), Processing:ChunkTokens > 0, " +
+                "0 <= Processing:OverlapTokens < ChunkTokens, Processing:ExtractorVersion, Processing:TokenizerVersion e Embeddings:Provider/Model/Dimensions.");
+        }
+        if (options.Retrieval.TopK <= 0 || (options.Retrieval.Threshold is { } threshold && (!double.IsFinite(threshold) || threshold is < -1 or > 1)))
+        {
+            errors.Add("Retrieval:TopK deve ser positivo e Retrieval:Threshold deve estar entre -1 e 1 ou ausente.");
         }
         if (options.Processing.LeaseSeconds <= options.Processing.TimeoutSeconds)
         {
@@ -147,28 +135,6 @@ internal sealed class RagOptionsValidator(bool allowSynthetic = false, bool allo
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
-    }
-
-    /// <summary>
-    /// Perfil usado pela busca MCP: Retrieval:AdoptedProfileId ou, se omitido, o único perfil configurado.
-    /// Precisa usar o mesmo provedor/modelo/dimensão de Embeddings; avaliação e aprovação não são exigidas.
-    /// </summary>
-    public static PerfilProcessamento OperationalProfile(RagOptions options)
-    {
-        var profiles = options.Processing.Profiles;
-        var configured = string.IsNullOrWhiteSpace(options.Retrieval.AdoptedProfileId)
-            ? (profiles.Length == 1 ? profiles[0] : null)
-            : Guid.TryParse(options.Retrieval.AdoptedProfileId, out var adoptedId)
-                ? profiles.SingleOrDefault(profile => Guid.TryParse(profile.Id, out var id) && id == adoptedId) : null;
-        if (configured is null || configured.EmbeddingProvider != options.Embeddings.Provider ||
-            configured.EmbeddingModel != options.Embeddings.Model || configured.Dimensions != options.Embeddings.Dimensions)
-        {
-            throw new KnowledgeException("PROFILE_INCOMPATIBLE");
-        }
-
-        var profile = configured.ToDomain();
-        profile.Validate();
-        return profile;
     }
 
     public static void RequirePersistence(RagOptions options, bool synthetic)

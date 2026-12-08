@@ -31,7 +31,7 @@ internal sealed class MeasuredEmbeddingProvider(IEmbeddingProvider inner, Consum
                 response = await inner.GenerateAsync(request, timeout.Token);
                 if (response.Vector.Length != request.Dimensions || response.Vector.Any(value => !float.IsFinite(value)))
                 {
-                    throw new KnowledgeException("PROFILE_INCOMPATIBLE");
+                    throw new KnowledgeException("EMBEDDING_INCOMPATIBLE");
                 }
             }
             catch (Exception exception) when (exception is EmbeddingTransientException or OperationCanceledException)

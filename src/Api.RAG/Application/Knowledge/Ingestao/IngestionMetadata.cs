@@ -6,7 +6,7 @@ namespace Api.RAG.Application.Knowledge.Ingestao;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record IngestionMetadata(string ContractVersion, string Issuer, string OfficialIdentifier,
-    string Title, string Kind, string OriginUri, string OfficialVersion, Guid ProfileId, ApplicabilityInput[] Applicabilities)
+    string Title, string Kind, string OriginUri, string OfficialVersion, ApplicabilityInput[] Applicabilities)
 {
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -19,7 +19,7 @@ internal sealed record IngestionMetadata(string ContractVersion, string Issuer, 
 
     public void Validate()
     {
-        if (ContractVersion != "1.0" || ProfileId == Guid.Empty || string.IsNullOrWhiteSpace(OfficialVersion) ||
+        if (ContractVersion != "1.0" || string.IsNullOrWhiteSpace(OfficialVersion) ||
             OfficialVersion.Length > 1000 || OriginUri is not { Length: > 0 and <= 4000 } || !Uri.TryCreate(OriginUri, UriKind.Absolute, out var uri) ||
             Applicabilities is not { Length: > 0 and <= 100 } || Applicabilities.Any(item => item is null ||
                 new[] { item.DocumentType, item.LayoutVersion, item.OfficialBasis }.Any(value => string.IsNullOrWhiteSpace(value) || value.Length > 1000)) ||

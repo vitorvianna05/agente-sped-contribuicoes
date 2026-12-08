@@ -46,7 +46,7 @@ public sealed class DomainFoundationTests
         Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", ContentHash.Compute("abc"u8).Value);
     }
 
-    /// <summary>Política sintética habilita apenas o ambiente de testes; busca usa o perfil configurado compatível.</summary>
+    /// <summary>Política sintética habilita apenas o ambiente de testes; busca usa a configuração vigente.</summary>
     [Fact]
     [Trait("Category", "Unit")]
     public void SyntheticPolicyDoesNotApproveOperationalUse()
@@ -58,9 +58,7 @@ public sealed class DomainFoundationTests
         Assert.True(new RagOptionsValidator().Validate(null, options).Failed);
         RagOptionsValidator.RequirePersistence(options, synthetic: true);
         Assert.Equal("RETENTION_NOT_CONFIGURED", Assert.Throws<KnowledgeException>(() => RagOptionsValidator.RequirePersistence(options, synthetic: false)).Code);
-        Assert.Equal(Guid.Parse(options.Processing.Profiles[0].Id), RagOptionsValidator.OperationalProfile(options).ProfileId);
-        options.Retrieval.AdoptedProfileId = Guid.NewGuid().ToString();
-        Assert.Equal("PROFILE_INCOMPATIBLE", Assert.Throws<KnowledgeException>(() => RagOptionsValidator.OperationalProfile(options)).Code);
+        Assert.Equal(("synthetic-vector-v1", 3), (options.ProcessingConfiguration().EmbeddingModel, options.ProcessingConfiguration().EmbeddingDimensions));
         options.Retention.QueryDays = null;
         Assert.Throws<KnowledgeException>(() => RagOptionsValidator.RequirePersistence(options, synthetic: true));
         options.Embeddings.SdkAutomaticRetriesEnabled = true;

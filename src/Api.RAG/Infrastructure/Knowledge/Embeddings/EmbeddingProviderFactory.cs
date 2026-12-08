@@ -6,22 +6,22 @@ using Microsoft.Extensions.Options;
 
 namespace Api.RAG.Infrastructure.Knowledge.Embeddings;
 
-internal sealed class ProfileEmbeddingProviderFactory(IEmbeddingProvider provider, ConsumptionRepository consumption,
-    TimeProvider clock, IOptions<RagOptions> configured) : IProfileEmbeddingProviderFactory
+internal sealed class EmbeddingProviderFactory(IEmbeddingProvider provider, ConsumptionRepository consumption,
+    TimeProvider clock, IOptions<RagOptions> configured) : IEmbeddingProviderFactory
 {
-    public IEmbeddingProvider Create(PerfilProcessamento profile)
+    public IEmbeddingProvider Create(ConfiguracaoProcessamento configuration)
     {
-        profile.Validate();
+        configuration.Validate();
         var options = configured.Value.Embeddings;
         return new MeasuredEmbeddingProvider(provider, consumption, clock, new EmbeddingOptions
         {
-            Provider = profile.EmbeddingProvider,
-            Model = profile.EmbeddingModel,
-            Dimensions = profile.EmbeddingDimensions,
+            Provider = configuration.EmbeddingProvider,
+            Model = configuration.EmbeddingModel,
+            Dimensions = configuration.EmbeddingDimensions,
             TimeoutSeconds = options.TimeoutSeconds,
             MaxAttempts = options.MaxAttempts,
             RetryDelayMilliseconds = options.RetryDelayMilliseconds,
             SdkAutomaticRetriesEnabled = false
-        }, profile.EmbeddingProvider == "OpenAI" ? configured.Value.OpenAI.Pricing.ToEmbeddingPrice() : null);
+        }, configuration.EmbeddingProvider == "OpenAI" ? configured.Value.OpenAI.Pricing.ToEmbeddingPrice() : null);
     }
 }

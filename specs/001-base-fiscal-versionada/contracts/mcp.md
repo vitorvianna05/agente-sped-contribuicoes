@@ -24,16 +24,16 @@ correspondentes; o arquivo é catálogo de schemas, não formato de mensagem JSO
 
 | Tool | Responsabilidade | Entrada | Saída |
 | --- | --- | --- | --- |
-| `BuscarConhecimento` | Recuperar trechos de fontes publicadas, aplicabilidade oficial e geração/perfil elegíveis. | SearchInput: consulta, tipoDocumento, versaoLayout. | Result com evidências, referências e limitações. |
+| `BuscarConhecimento` | Recuperar trechos de fontes publicadas, aplicabilidade oficial e geração elegível. | SearchInput: consulta, tipoDocumento, versaoLayout. | Result com evidências, referências e limitações. |
 | `ResolverReferencia` | Recuperar exatamente o trecho citado, inclusive histórico retido autorizado. | ResolveInput: referenceId. | Result com evidência exata e estado active/superseded/withdrawn, ou indisponibilidade tipada. |
 
-Não aceitar topK, limiar, perfil arbitrário, identidade, bypass de versão ou URL de download
-em argumentos. O servidor usa o perfil configurado: `Retrieval:AdoptedProfileId` ou, se vazio, o
-único perfil de `Processing:Profiles`, compatível com provedor/modelo/dimensão de `Embeddings`
-([ADR 0009](../adrs/0009-simplificacao-ingestao-busca.md)); `TopK` ausente = 5 e `Threshold`
-ausente = sem corte. `Retrieval:MinTopScore` (fora do perfil, [ADR 0012](../adrs/0012-corte-relevancia-consulta.md))
-corta a consulta inteira quando o melhor cosseno fica abaixo dele. Perfil ausente, ambíguo ou incompatível é falha de configuração
-(`PROFILE_INCOMPATIBLE`), não consulta concluída sem evidência. Strings vazias são inválidas mesmo com formato JSON válido.
+Não aceitar topK, limiar, modelo, identidade, bypass de versão ou URL de download em argumentos.
+O servidor usa a configuração vigente ([ADR 0013](../adrs/0013-remocao-perfis-processamento.md)): o vetor da consulta vem de `Embeddings`
+e só entram gerações processadas com o mesmo modelo e dimensão; não há perfil nem conferência
+prévia no banco. `Retrieval:TopK` (padrão 5) e `Retrieval:Threshold` (ausente = sem corte) limitam
+os trechos. `Retrieval:MinTopScore` ([ADR 0012](../adrs/0012-corte-relevancia-consulta.md)) corta a
+consulta inteira quando o melhor cosseno fica abaixo dele. Depois de trocar modelo ou dimensão, a
+busca devolve `insufficient_evidence` até os PDFs serem reenviados. Strings vazias são inválidas mesmo com formato JSON válido.
 Tamanhos máximos e timeout devem vir de configuração finita P04, aplicada além do schema.
 
 ## Semântica de resultado
@@ -55,7 +55,7 @@ por modelo; não existe gerador de parecer nesta feature.
 - `reference_unavailable`: referência inexistente (ou com tombstone de expurgo anterior à
   ADR 0009; a API não expurga mais); evidences vazio, limitação e código
   REFERENCE_NOT_FOUND/REFERENCE_PURGED. Nenhum texto substituto.
-- `technical_failure`: dependência, timeout, perfil ausente ou erro de execução; evidences vazio,
+- `technical_failure`: dependência, timeout ou erro de execução; evidences vazio,
   error não nulo, correlação e `isError: true` no envelope da tool. Não disfarçar como busca vazia.
 
 Sem falha técnica, `error` é null. Ausência de evidência é resultado normal com `isError: false`.
@@ -66,7 +66,7 @@ structuredContent deve obedecer ao schema e deve ter cópia textual JSON equival
 
 ## Invariantes semânticas além do schema
 
-1. Busca aplica filtro relacional de tipo, layout/aplicabilidade, publicação, geração e perfil.
+1. Busca aplica filtro relacional de tipo, layout/aplicabilidade, publicação, geração e modelo/dimensão do embedding.
    Identificadores de manual e layout não são intercambiáveis. Cada evidência comprova a relação.
 2. Nunca misturar gerações da mesma versão em um resultado. Troca/retirada concorrentes são
    vistas por snapshot consistente. Contexto e referências devem ser auditáveis pelo servidor.

@@ -10,16 +10,6 @@ namespace Api.RAG.Infrastructure.Knowledge.Persistence;
 
 internal sealed partial class KnowledgeRepository
 {
-    public async Task RequireProfileAsync(PerfilProcessamento profile, CancellationToken cancellationToken)
-    {
-        await using var connection = await source.OpenAsync(cancellationToken);
-        await using var select = new NpgsqlCommand("SELECT definition FROM rag.processing_profiles WHERE profile_id=@id", connection);
-        select.Parameters.AddWithValue("id", profile.ProfileId);
-        if (await select.ExecuteScalarAsync(cancellationToken) is not string definition || JsonSerializer.Deserialize<PerfilProcessamento>(definition, Json) != profile)
-        {
-            throw new KnowledgeException("PROFILE_INCOMPATIBLE");
-        }
-    }
     private const string EvidenceColumns = """
         c.reference_id,s.source_id,d.document_version_id,g.generation_id,c.chunk_id,s.issuer,s.official_identifier,
         d.official_version,d.metadata->>'originUri',c.text,a.document_type,a.layout_version,a.official_basis,c.location,
@@ -34,9 +24,10 @@ internal sealed partial class KnowledgeRepository
     private const int CandidatePool = 50;
     private const int FusionK = 60;
 
-    public async Task<RetrievedEvidence[]> SearchAsync(float[] vector, string query, PerfilProcessamento profile, string type, string layout, CancellationToken cancellationToken)
+    public async Task<RetrievedEvidence[]> SearchAsync(float[] vector, string query, ConfiguracaoProcessamento configuration, int topK, double? threshold,
+        string type, string layout, CancellationToken cancellationToken)
     {
-        VectorProcessing.ValidateVector(vector, profile.EmbeddingDimensions);
+        VectorProcessing.ValidateVector(vector, configuration.EmbeddingDimensions);
         await using var connection = await source.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         // Busca híbrida: os mesmos filtros de elegibilidade alimentam um ranking vetorial (cosseno) e um
@@ -48,7 +39,9 @@ internal sealed partial class KnowledgeRepository
                 FROM rag.chunks c JOIN rag.generations g USING(generation_id) JOIN rag.document_versions d USING(document_version_id)
                 JOIN rag.applicabilities a ON a.document_version_id=d.document_version_id
                 WHERE d.publication_state='published' AND d.active_generation_id=g.generation_id AND g.state='succeeded'
-                  AND g.embedding_state='ready' AND g.profile_id=@profile AND a.document_type=@type AND a.layout_version=@layout
+                  AND g.embedding_state='ready' AND a.document_type=@type AND a.layout_version=@layout
+                  AND g.processing_configuration->>'embeddingModel'=@model
+                  AND (g.processing_configuration->>'embeddingDimensions')::int=@dimensions
                   AND c.embedding IS NOT NULL AND c.text IS NOT NULL AND 1-(c.embedding <=> @vector)>=@threshold
             ),
             terms AS (
@@ -77,12 +70,13 @@ internal sealed partial class KnowledgeRepository
         command.Parameters.AddWithValue("pool", CandidatePool);
         command.Parameters.AddWithValue("k", FusionK);
         command.Parameters.AddWithValue("vector", new Vector(vector));
-        command.Parameters.AddWithValue("profile", profile.ProfileId);
+        command.Parameters.AddWithValue("model", configuration.EmbeddingModel);
+        command.Parameters.AddWithValue("dimensions", configuration.EmbeddingDimensions);
         command.Parameters.AddWithValue("type", type);
         command.Parameters.AddWithValue("layout", layout);
-        // Sem Threshold configurado, nenhum corte de similaridade; sem TopK, 5 resultados.
-        command.Parameters.AddWithValue("threshold", profile.Threshold ?? -1d);
-        command.Parameters.AddWithValue("limit", profile.TopK ?? 5);
+        // Sem Retrieval:Threshold, nenhum corte de similaridade por trecho.
+        command.Parameters.AddWithValue("threshold", threshold ?? -1d);
+        command.Parameters.AddWithValue("limit", topK);
         var found = new List<RetrievedEvidence>();
         await using (var r = await command.ExecuteReaderAsync(cancellationToken))
         {

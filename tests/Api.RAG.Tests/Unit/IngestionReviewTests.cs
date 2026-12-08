@@ -13,10 +13,12 @@ public sealed class IngestionReviewTests
     private static RagOptions Configuration() => new ConfigurationBuilder()
         .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "synthetic-settings.json")).Build().Get<RagOptions>()!;
 
-    /// <summary>Perfil incompleto ou sem UUID não é aceito no startup.</summary>
+    /// <summary>Configuração de processamento incompleta ou inválida não é aceita no startup.</summary>
     [Theory, Trait("Category", "Unit")]
     [InlineData("extractor")]
-    [InlineData("uuid")]
+    [InlineData("overlap")]
+    [InlineData("segmenter")]
+    [InlineData("topK")]
     [InlineData("attempts")]
     public void StartupRejectsIncompleteProcessingConfiguration(string field)
     {
@@ -24,23 +26,12 @@ public sealed class IngestionReviewTests
         Assert.True(new RagOptionsValidator(true).Validate(null, options).Succeeded);
         switch (field)
         {
-            case "extractor": options.Processing.Profiles[0].ExtractorVersion = null; break;
-            case "uuid": options.Processing.Profiles[0].Id = "not-a-uuid"; break;
+            case "extractor": options.Processing.ExtractorVersion = ""; break;
+            case "overlap": options.Processing.OverlapTokens = options.Processing.ChunkTokens; break;
+            case "segmenter": options.Processing.Segmenter = "unknown"; break;
+            case "topK": options.Retrieval.TopK = 0; break;
             case "attempts": options.Processing.MaxPreparationAttempts = null; break;
         }
-        Assert.True(new RagOptionsValidator(true).Validate(null, options).Failed);
-    }
-
-    /// <summary>A identidade do perfil usa UUID, independentemente de caixa/formatação.</summary>
-    [Fact, Trait("Category", "Unit")]
-    public void StartupRejectsEquivalentProfileIdentifiers()
-    {
-        var options = Configuration();
-        var first = options.Processing.Profiles[0];
-        first.Id = "abcdefab-0000-0000-0000-000000000001";
-        var second = Configuration().Processing.Profiles[0];
-        second.Id = "{ABCDEFAB-0000-0000-0000-000000000001}";
-        options.Processing.Profiles = [first, second];
         Assert.True(new RagOptionsValidator(true).Validate(null, options).Failed);
     }
 
@@ -50,7 +41,7 @@ public sealed class IngestionReviewTests
     {
         var at = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var owner = Guid.NewGuid();
-        var generation = new GeracaoProcessamento(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var generation = new GeracaoProcessamento(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             ContentHash.Compute("synthetic"u8), "queued", at);
         var first = generation.ClaimPreparation(owner, at, TimeSpan.FromSeconds(60), 1);
         Assert.Equal(1, first.PreparationAttempts);

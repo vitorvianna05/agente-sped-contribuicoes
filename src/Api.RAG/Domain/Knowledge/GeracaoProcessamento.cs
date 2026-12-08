@@ -3,7 +3,7 @@ using Api.RAG.Domain.Knowledge.Values;
 namespace Api.RAG.Domain.Knowledge;
 
 internal sealed record GeracaoProcessamento(Guid GenerationId, Guid DocumentVersionId, Guid OperationId,
-    Guid ProfileId, ContentHash SourceHash, string State, DateTimeOffset CreatedAt,
+    ContentHash SourceHash, string State, DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt = null, DateTimeOffset? SupersededAt = null,
     ContentHash? ContentManifestHash = null, string? FailureCode = null,
     string PreparationState = "queued", Guid? PreparationLeaseOwner = null,
@@ -11,7 +11,7 @@ internal sealed record GeracaoProcessamento(Guid GenerationId, Guid DocumentVers
 {
     public void Validate()
     {
-        if (GenerationId == Guid.Empty || DocumentVersionId == Guid.Empty || OperationId == Guid.Empty || ProfileId == Guid.Empty ||
+        if (GenerationId == Guid.Empty || DocumentVersionId == Guid.Empty || OperationId == Guid.Empty ||
             State is not ("queued" or "processing" or "succeeded" or "failed" or "cancelled") || CreatedAt.Offset != TimeSpan.Zero ||
             new[] { CompletedAt, SupersededAt }.Any(date => date is { Offset: var offset } && offset != TimeSpan.Zero) ||
             CompletedAt < CreatedAt || SupersededAt < CompletedAt ||

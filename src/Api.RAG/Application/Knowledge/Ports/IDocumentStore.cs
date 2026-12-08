@@ -3,9 +3,9 @@ using Api.RAG.Domain.Knowledge;
 
 namespace Api.RAG.Application.Knowledge.Ports;
 
-internal sealed record IngestionSubmission(IngestionMetadata Metadata, PerfilProcessamento Profile, byte[] Original,
+internal sealed record IngestionSubmission(IngestionMetadata Metadata, ConfiguracaoProcessamento Configuration, byte[] Original,
     Operacao Operation, string? OrganizationId, string RetentionPolicyVersion);
-internal sealed record PreparationJob(Guid GenerationId, Guid OperationId, byte[] Original, PerfilProcessamento Profile,
+internal sealed record PreparationJob(Guid GenerationId, Guid OperationId, byte[] Original, ConfiguracaoProcessamento Configuration,
     Guid LeaseOwner, string PrincipalId, string CorrelationId);
 internal sealed record OperationSnapshot(Guid OperationId, string Type, string State, Guid? DocumentVersionId,
     Guid? GenerationId, DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt,

@@ -97,7 +97,7 @@ internal static class KnowledgePublication
     {
         GeracaoProcessamento generation;
         await using (var select = new NpgsqlCommand("""
-            SELECT g.generation_id,g.document_version_id,g.operation_id,g.profile_id,g.source_hash,g.state,g.created_at,g.completed_at,
+            SELECT g.generation_id,g.document_version_id,g.operation_id,g.source_hash,g.state,g.created_at,g.completed_at,
                 g.superseded_at,g.content_manifest_hash,g.failure_code
             FROM rag.generations g JOIN rag.document_versions d USING(document_version_id)
             WHERE g.generation_id=@id AND g.state='succeeded' AND g.embedding_state='ready' AND g.superseded_at IS NULL
@@ -111,9 +111,9 @@ internal static class KnowledgePublication
                 return;
             }
 
-            generation = new GeracaoProcessamento(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), new ContentHash(r.GetString(4)), r.GetString(5),
-                r.GetFieldValue<DateTimeOffset>(6), r.IsDBNull(7) ? null : r.GetFieldValue<DateTimeOffset>(7),
-                r.IsDBNull(8) ? null : r.GetFieldValue<DateTimeOffset>(8), new ContentHash(r.GetString(9)), r.IsDBNull(10) ? null : r.GetString(10));
+            generation = new GeracaoProcessamento(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), new ContentHash(r.GetString(3)), r.GetString(4),
+                r.GetFieldValue<DateTimeOffset>(5), r.IsDBNull(6) ? null : r.GetFieldValue<DateTimeOffset>(6),
+                r.IsDBNull(7) ? null : r.GetFieldValue<DateTimeOffset>(7), new ContentHash(r.GetString(8)), r.IsDBNull(9) ? null : r.GetString(9));
         }
         await PublishAsync(connection, transaction, generation, actor, at, token);
     }

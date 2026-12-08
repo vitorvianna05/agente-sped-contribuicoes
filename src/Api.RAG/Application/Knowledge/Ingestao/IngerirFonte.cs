@@ -12,7 +12,7 @@ internal sealed class IngerirFonte(IDocumentStore store, IIngestionPolicy policy
     public async Task<OperationSnapshot> ExecuteAsync(IngestionMetadata metadata, Stream original, string? contentType,
         ClaimsPrincipal principal, string correlation, CancellationToken cancellationToken)
     {
-        var context = await policy.AuthorizeAsync(principal, metadata.ProfileId, cancellationToken);
+        var context = await policy.AuthorizeAsync(principal, cancellationToken);
         metadata.Validate();
         var bytes = await ValidateDocumentInput.ReadAsync(original, contentType, context.MaxFileBytes, cancellationToken);
         var digestPayload = JsonSerializer.Serialize(new { metadata, fileHash = ContentHash.Compute(bytes).Value }, IngestionMetadata.JsonOptions);
@@ -32,7 +32,7 @@ internal sealed class IngerirFonte(IDocumentStore store, IIngestionPolicy policy
             IdempotencyKeyDigest = ContentHash.Compute(operationId.ToByteArray()),
             RequestDigest = ContentHash.Compute(Encoding.UTF8.GetBytes(digestPayload))
         };
-        return await store.SubmitAsync(new IngestionSubmission(metadata, context.Profile, bytes, operation,
+        return await store.SubmitAsync(new IngestionSubmission(metadata, context.Configuration, bytes, operation,
             context.OrganizationId, context.RetentionPolicyVersion), cancellationToken);
     }
 }

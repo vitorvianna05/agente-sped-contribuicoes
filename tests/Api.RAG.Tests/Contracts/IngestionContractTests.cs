@@ -25,7 +25,7 @@ public sealed class IngestionContractTests(FoundationDatabase database) : IClass
 {
     internal static IngestionMetadata Metadata() => new("1.0", "Synthetic issuer", Guid.NewGuid().ToString(),
         "Synthetic manual", "manual", "https://official.synthetic.invalid/manual", "opaque-edition-1",
-        Guid.Parse("10000000-0000-0000-0000-000000000001"), [new("synthetic-type", "synthetic-layout", "Synthetic basis; not fiscal authority")]);
+        [new("synthetic-type", "synthetic-layout", "Synthetic basis; not fiscal authority")]);
 
     internal static HttpClient Client(RagTestHost host, string? subject = "central-admin", string scopes = "knowledge.ingest knowledge.audit",
         WebApplicationFactory<Program>? application = null)
@@ -140,12 +140,12 @@ public sealed class IngestionContractTests(FoundationDatabase database) : IClass
         Assert.Equal(expected, (int)response.StatusCode);
     }
 
-    /// <summary>Rejeita formato falso, tamanho, perfil desconhecido, aplicação ausente e propriedades extras.</summary>
+    /// <summary>Rejeita formato falso, tamanho, aplicação ausente e propriedades extras (inclusive o antigo profileId).</summary>
     [Theory, Trait("Category", "Integration")]
     [InlineData("signature", 415)]
     [InlineData("mime", 415)]
     [InlineData("size", 413)]
-    [InlineData("profile", 409)]
+    [InlineData("profile", 400)]
     [InlineData("applicability", 400)]
     [InlineData("extra", 400)]
     public async Task UploadRejectsInvalidInput(string scenario, int expected)
@@ -154,15 +154,12 @@ public sealed class IngestionContractTests(FoundationDatabase database) : IClass
         using var client = Client(host);
         var metadata = Metadata();
         var bytes = scenario == "signature" ? "not pdf"u8.ToArray() : scenario == "size" ? new byte[1048577] : SyntheticPdfFactory.Create("Synthetic text");
-        if (scenario == "profile")
-        {
-            metadata = metadata with { ProfileId = Guid.NewGuid() };
-        }
         if (scenario == "applicability")
         {
             metadata = metadata with { Applicabilities = [] };
         }
-        var json = scenario == "extra" ? JsonSerializer.Serialize(metadata, IngestionMetadata.JsonOptions).TrimEnd('}') + ",\"usuario\":\"spoof\"}" : null;
+        var json = scenario == "extra" ? JsonSerializer.Serialize(metadata, IngestionMetadata.JsonOptions).TrimEnd('}') + ",\"usuario\":\"spoof\"}"
+            : scenario == "profile" ? JsonSerializer.Serialize(metadata, IngestionMetadata.JsonOptions).TrimEnd('}') + $",\"profileId\":\"{Guid.NewGuid()}\"}}" : null;
         using var response = await Upload(client, metadata, bytes, scenario == "mime" ? "text/plain" : "application/pdf", json);
         Assert.Equal(expected, (int)response.StatusCode);
         using var error = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

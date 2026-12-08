@@ -30,6 +30,11 @@ internal sealed class RagOptions
         }
     }
 
+    /// <summary>Configuração vigente de extração, segmentação e embedding (Processing + Embeddings).</summary>
+    public ConfiguracaoProcessamento ProcessingConfiguration() => new(Processing.ExtractorVersion, Processing.NormalizationVersion,
+        Processing.Segmenter, Processing.ChunkTokens, Processing.OverlapTokens, Processing.TokenizerVersion,
+        Embeddings.Provider ?? "", Embeddings.Model ?? "", Embeddings.Dimensions ?? 0, "cosine");
+
     /// <summary>Etapa vetorial: valor explícito ou, se omitido, ativa somente quando há chave do provedor.</summary>
     public bool EmbeddingStageActive => Processing.EmbeddingStageEnabled ??
         (Embeddings.Provider != "OpenAI" || !string.IsNullOrWhiteSpace(Embeddings.ApiKey));
@@ -122,43 +127,27 @@ internal sealed class ProcessingOptions
     public int? MaxPreparationAttempts { get; set; }
     /// <summary>true/false explícito; null ativa a etapa somente quando a chave do provedor está configurada.</summary>
     public bool? EmbeddingStageEnabled { get; set; }
-    public string? ProfileApprovalReference { get; set; }
-    public ProcessingProfile[] Profiles { get; set; } = [];
-}
-
-internal sealed class ProcessingProfile
-{
-    public string Id { get; set; } = "";
-    public string AdoptionState { get; set; } = "candidate";
-    public string EmbeddingProvider { get; set; } = "";
-    public string EmbeddingModel { get; set; } = "";
-    public int Dimensions { get; set; }
-    public string Metric { get; set; } = "";
-    public string? ExtractorVersion { get; set; }
-    public string? NormalizationVersion { get; set; }
-    public string? Segmenter { get; set; }
-    public string? TokenizerVersion { get; set; }
-    public int? ChunkTokens { get; set; }
-    public int? OverlapTokens { get; set; }
-    public string? QueryNormalizationVersion { get; set; }
-    public int? TopK { get; set; }
-    public double? Threshold { get; set; }
-    public Guid? EvaluationId { get; set; }
-
-    public PerfilProcessamento ToDomain() => new(Guid.TryParse(Id, out var id) ? id : Guid.Empty,
-        ExtractorVersion ?? "", NormalizationVersion ?? "", Segmenter ?? "", ChunkTokens ?? 0, OverlapTokens ?? -1,
-        TokenizerVersion ?? "", EmbeddingProvider, EmbeddingModel, Dimensions, Metric,
-        QueryNormalizationVersion ?? "", TopK, Threshold, EvaluationId, AdoptionState);
+    // Segmentação e normalização da ingestão. Mudar estes valores (ou o modelo/dimensão de Embeddings) exige
+    // reingerir os documentos: cada geração guarda a configuração com que foi processada.
+    public string Segmenter { get; set; } = "record-sections";
+    public string NormalizationVersion { get; set; } = "repeated-lines-v1";
+    public int ChunkTokens { get; set; } = 400;
+    public int OverlapTokens { get; set; } = 50;
+    public string ExtractorVersion { get; set; } = "pdfpig-0.1.16-reading-order-v1";
+    public string TokenizerVersion { get; set; } = "whitespace-v1";
 }
 
 internal sealed class RetrievalOptions
 {
-    public string? AdoptedProfileId { get; set; }
+    /// <summary>Quantidade de trechos devolvidos pela busca; padrão 5. Mudar não exige reingestão.</summary>
+    public int TopK { get; set; } = 5;
+    /// <summary>Similaridade de cosseno mínima por trecho; ausente = sem corte. Mudar não exige reingestão.</summary>
+    public double? Threshold { get; set; }
     public int? MaxQueryCharacters { get; set; }
     public int? TimeoutSeconds { get; set; }
     /// <summary>
     /// Relevância mínima da consulta (ADR 0012): se a melhor similaridade de cosseno entre os resultados ficar abaixo,
-    /// a busca devolve insufficient_evidence (BELOW_RELEVANCE_THRESHOLD). Fora do perfil: mudar não exige reingestão.
+    /// a busca devolve insufficient_evidence (BELOW_RELEVANCE_THRESHOLD). Mudar não exige reingestão.
     /// Ausente = sem corte. Calibrar por modelo de embedding.
     /// </summary>
     public double? MinTopScore { get; set; }

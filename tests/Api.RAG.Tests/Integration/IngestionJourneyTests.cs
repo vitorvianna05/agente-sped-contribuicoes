@@ -21,8 +21,7 @@ public sealed class IngestionJourneyTests(FoundationDatabase database) : IClassF
     private IngestionSubmission Submission(byte[] pdf)
     {
         var metadata = IngestionContractTests.Metadata();
-        var profile = database.Options.Processing.Profiles[0].ToDomain();
-        return new IngestionSubmission(metadata, profile, pdf, new Operacao
+        return new IngestionSubmission(metadata, database.Options.ProcessingConfiguration(), pdf, new Operacao
         {
             OperationId = Guid.NewGuid(),
             DocumentVersionId = Guid.NewGuid(),
@@ -95,12 +94,25 @@ public sealed class IngestionJourneyTests(FoundationDatabase database) : IClassF
             }
         };
         Assert.Equal("SOURCE_METADATA_CONFLICT", (await Assert.ThrowsAsync<KnowledgeException>(() => repository.SubmitAsync(altered, Cancellation))).Code);
-        var changedProfile = submission with
+        // Sem perfis: outra configuração de processamento é aceita e gera nova geração da mesma versão (reingestão).
+        var changedConfiguration = submission with
         {
-            Profile = submission.Profile with { ChunkTokens = 256 },
-            Operation = altered.Operation with { IdempotencyKeyDigest = ContentHash.Compute("another-profile"u8) }
+            Configuration = submission.Configuration with { ChunkTokens = 256 },
+            Operation = altered.Operation with
+            {
+                DocumentVersionId = Guid.NewGuid(),
+                GenerationId = Guid.NewGuid(),
+                IdempotencyKeyDigest = ContentHash.Compute("another-configuration"u8)
+            }
         };
-        Assert.Equal("PROFILE_INCOMPATIBLE", (await Assert.ThrowsAsync<KnowledgeException>(() => repository.SubmitAsync(changedProfile, Cancellation))).Code);
+        var reingested = await repository.SubmitAsync(changedConfiguration, Cancellation);
+        Assert.Equal(operation.DocumentVersionId, reingested.DocumentVersionId);
+        Assert.NotEqual(operation.GenerationId, reingested.GenerationId);
+        var queued = Assert.IsType<PreparationJob>(await repository.ClaimAsync(database.Clock.GetUtcNow(), TimeSpan.FromSeconds(60), 3, Cancellation));
+        Assert.Equal(reingested.GenerationId, queued.GenerationId);
+        Assert.Equal(256, queued.Configuration.ChunkTokens);
+        // Encerra a geração para não deixar trabalho na fila compartilhada pelos demais testes da classe.
+        await repository.FinishPreparationAsync(queued, [], "PDF_TEXT_UNAVAILABLE", database.Clock.GetUtcNow(), Cancellation);
     }
 
     /// <summary>Interrupções repetidas têm limite durável; reenvio após a falha cria nova geração e refaz o processamento.</summary>

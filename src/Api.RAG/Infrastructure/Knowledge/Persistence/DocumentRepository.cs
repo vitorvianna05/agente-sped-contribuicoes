@@ -21,7 +21,7 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         var operation = submission.Operation;
         var metadata = submission.Metadata;
         metadata.Validate();
-        submission.Profile.Validate();
+        submission.Configuration.Validate();
         operation.Validate();
         if (operation.DocumentVersionId is null || operation.GenerationId is null || operation.Type != "ingestion")
         {
@@ -40,21 +40,9 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
             await transaction.CommitAsync(cancellationToken);
             return await GetOperationAsync(registration.Operation.OperationId, cancellationToken);
         }
-        var definition = JsonSerializer.Serialize(submission.Profile, Json);
-        var profileHash = ContentHash.Compute(Encoding.UTF8.GetBytes(definition)).Value;
-        await using (var profile = Command("""
-            INSERT INTO rag.processing_profiles VALUES (@id,@definition,@hash) ON CONFLICT DO NOTHING;
-            SELECT definition_hash FROM rag.processing_profiles WHERE profile_id=@id
-            """))
-        {
-            profile.Parameters.AddWithValue("id", submission.Profile.ProfileId);
-            profile.Parameters.AddWithValue("definition", NpgsqlDbType.Jsonb, definition);
-            profile.Parameters.AddWithValue("hash", profileHash);
-            if (!Equals(await profile.ExecuteScalarAsync(cancellationToken), profileHash))
-            {
-                throw new KnowledgeException("PROFILE_INCOMPATIBLE");
-            }
-        }
+        // Cópia da configuração vigente gravada na geração: reenvio com a mesma configuração reaproveita a geração;
+        // com outra (modelo, dimensão, segmentação) cria uma nova, que é a forma de reingerir.
+        var configuration = JsonSerializer.Serialize(submission.Configuration, Json);
         Guid sourceId;
         await using (var documentSource = Command("""
             INSERT INTO rag.sources VALUES (@id,@issuer,@identifier,@title,@kind,@origin,@at) ON CONFLICT DO NOTHING;
@@ -88,7 +76,7 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
                 versionId = reader.GetGuid(0);
                 VersaoDocumental.AssertSameContent(new ContentHash(reader.GetString(1)), hash);
                 var previous = JsonSerializer.Deserialize<IngestionMetadata>(reader.GetString(2), Json)!;
-                if (JsonSerializer.Serialize(previous with { ProfileId = metadata.ProfileId }, Json) != JsonSerializer.Serialize(metadata, Json))
+                if (JsonSerializer.Serialize(previous, Json) != JsonSerializer.Serialize(metadata, Json))
                 {
                     throw new KnowledgeException("SOURCE_METADATA_CONFLICT");
                 }
@@ -134,13 +122,13 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         // manualmente), uma nova geração é criada e o processamento é refeito.
         await using (var generation = Command("""
             SELECT g.generation_id,g.operation_id FROM rag.generations g
-            WHERE g.document_version_id=@id AND g.profile_id=@profile AND g.state<>'failed'
+            WHERE g.document_version_id=@id AND g.processing_configuration=@configuration AND g.state<>'failed'
               AND (g.preparation_state<>'ready' OR EXISTS (SELECT 1 FROM rag.chunks c WHERE c.generation_id=g.generation_id))
             ORDER BY (g.state='succeeded') DESC,g.created_at DESC,g.generation_id LIMIT 1
             """))
         {
             generation.Parameters.AddWithValue("id", versionId);
-            generation.Parameters.AddWithValue("profile", submission.Profile.ProfileId);
+            generation.Parameters.AddWithValue("configuration", NpgsqlDbType.Jsonb, configuration);
             await using var reader = await generation.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
@@ -150,15 +138,15 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         }
         if (reusedOperation is null)
         {
-            new GeracaoProcessamento(generationId, versionId, operation.OperationId, submission.Profile.ProfileId, hash, "queued", operation.CreatedAt).Validate();
+            new GeracaoProcessamento(generationId, versionId, operation.OperationId, hash, "queued", operation.CreatedAt).Validate();
             await using var generation = Command("""
-                INSERT INTO rag.generations (generation_id,document_version_id,operation_id,profile_id,source_hash,state,preparation_state,created_at)
-                VALUES (@id,@document,@operation,@profile,@hash,'queued','queued',@at)
+                INSERT INTO rag.generations (generation_id,document_version_id,operation_id,processing_configuration,source_hash,state,preparation_state,created_at)
+                VALUES (@id,@document,@operation,@configuration,@hash,'queued','queued',@at)
                 """);
             generation.Parameters.AddWithValue("id", generationId);
             generation.Parameters.AddWithValue("document", versionId);
             generation.Parameters.AddWithValue("operation", operation.OperationId);
-            generation.Parameters.AddWithValue("profile", submission.Profile.ProfileId);
+            generation.Parameters.AddWithValue("configuration", NpgsqlDbType.Jsonb, configuration);
             generation.Parameters.AddWithValue("hash", hash.Value);
             generation.Parameters.AddWithValue("at", operation.CreatedAt);
             await generation.ExecuteNonQueryAsync(cancellationToken);
@@ -231,11 +219,11 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         await using var connection = await source.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var claim = new NpgsqlCommand("""
-            SELECT g.generation_id,g.document_version_id,g.operation_id,g.profile_id,g.source_hash,g.state,g.created_at,
+            SELECT g.generation_id,g.document_version_id,g.operation_id,g.source_hash,g.state,g.created_at,
                 g.completed_at,g.superseded_at,g.content_manifest_hash,g.failure_code,g.preparation_state,g.lease_owner,g.lease_until,
-                o.attempt_number,d.original,p.definition,o.principal_id,o.correlation_id
+                o.attempt_number,d.original,g.processing_configuration,o.principal_id,o.correlation_id
             FROM rag.generations g JOIN rag.document_versions d USING(document_version_id)
-            JOIN rag.processing_profiles p USING(profile_id) JOIN rag.operations o ON o.operation_id=g.operation_id
+            JOIN rag.operations o ON o.operation_id=g.operation_id
             WHERE g.preparation_state='queued' OR (g.preparation_state='processing' AND g.lease_until<=@now)
             ORDER BY g.created_at FOR UPDATE OF g SKIP LOCKED LIMIT 1
             """, connection, transaction);
@@ -249,8 +237,8 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
                 return null;
             }
             generation = ReadGeneration(reader);
-            job = new PreparationJob(generation.GenerationId, generation.OperationId, reader.GetFieldValue<byte[]>(15),
-                JsonSerializer.Deserialize<PerfilProcessamento>(reader.GetString(16), Json)!, Guid.NewGuid(), reader.GetString(17), reader.GetString(18));
+            job = new PreparationJob(generation.GenerationId, generation.OperationId, reader.GetFieldValue<byte[]>(14),
+                JsonSerializer.Deserialize<ConfiguracaoProcessamento>(reader.GetString(15), Json)!, Guid.NewGuid(), reader.GetString(16), reader.GetString(17));
         }
         var operation = await new OperationRepository(connection, transaction).GetForUpdateAsync(job.OperationId, cancellationToken);
         var claimed = generation.ClaimPreparation(job.LeaseOwner, now, lease, maximumAttempts);
@@ -271,7 +259,7 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         GeracaoProcessamento generation;
         await using (var check = new NpgsqlCommand("""
-            SELECT g.generation_id,g.document_version_id,g.operation_id,g.profile_id,g.source_hash,g.state,g.created_at,
+            SELECT g.generation_id,g.document_version_id,g.operation_id,g.source_hash,g.state,g.created_at,
                 g.completed_at,g.superseded_at,g.content_manifest_hash,g.failure_code,g.preparation_state,g.lease_owner,g.lease_until,o.attempt_number
             FROM rag.generations g JOIN rag.operations o ON o.operation_id=g.operation_id WHERE g.generation_id=@id FOR UPDATE OF g
             """, connection, transaction))
@@ -324,13 +312,13 @@ internal sealed class DocumentRepository(RagDataSource source) : IDocumentStore
         await transaction.CommitAsync(cancellationToken);
     }
     private static GeracaoProcessamento ReadGeneration(NpgsqlDataReader reader) => new(
-        reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetGuid(3), new ContentHash(reader.GetString(4)),
-        reader.GetString(5), reader.GetFieldValue<DateTimeOffset>(6),
+        reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), new ContentHash(reader.GetString(3)),
+        reader.GetString(4), reader.GetFieldValue<DateTimeOffset>(5),
+        reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
         reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7),
-        reader.IsDBNull(8) ? null : reader.GetFieldValue<DateTimeOffset>(8),
-        reader.IsDBNull(9) ? null : new ContentHash(reader.GetString(9)),
-        reader.IsDBNull(10) ? null : reader.GetString(10), reader.GetString(11),
-        reader.IsDBNull(12) ? null : reader.GetGuid(12), reader.IsDBNull(13) ? null : reader.GetFieldValue<DateTimeOffset>(13), reader.GetInt32(14));
+        reader.IsDBNull(8) ? null : new ContentHash(reader.GetString(8)),
+        reader.IsDBNull(9) ? null : reader.GetString(9), reader.GetString(10),
+        reader.IsDBNull(11) ? null : reader.GetGuid(11), reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12), reader.GetInt32(13));
 
     private static async Task PersistPreparationAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         GeracaoProcessamento generation, Operacao operation, ContentHash? manifest, CancellationToken cancellationToken)

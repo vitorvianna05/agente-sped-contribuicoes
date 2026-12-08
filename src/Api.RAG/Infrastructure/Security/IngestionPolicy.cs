@@ -10,7 +10,7 @@ namespace Api.RAG.Infrastructure.Security;
 internal sealed class IngestionPolicy(IOptions<RagOptions> configured, IAuthorizationService authorization,
     IHostEnvironment environment) : IIngestionPolicy
 {
-    public async Task<IngestionContext> AuthorizeAsync(ClaimsPrincipal principal, Guid profileId, CancellationToken cancellationToken)
+    public async Task<IngestionContext> AuthorizeAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!(await authorization.AuthorizeAsync(principal, null, "knowledge.ingest")).Succeeded)
@@ -24,11 +24,10 @@ internal sealed class IngestionPolicy(IOptions<RagOptions> configured, IAuthoriz
         {
             throw new KnowledgeException("RETENTION_NOT_CONFIGURED");
         }
-        var profile = options.Processing.Profiles.SingleOrDefault(profile => Guid.TryParse(profile.Id, out var id) && id == profileId)?.ToDomain()
-            ?? throw new KnowledgeException("PROFILE_INCOMPATIBLE");
-        profile.Validate();
+        var configuration = options.ProcessingConfiguration();
+        configuration.Validate();
         var actor = AuthenticatedActor.From(principal);
-        return new IngestionContext(profile, options.Processing.MaxFileBytes!.Value, actor.PrincipalId,
+        return new IngestionContext(configuration, options.Processing.MaxFileBytes!.Value, actor.PrincipalId,
             actor.OrganizationId, options.Retention.PolicyVersion!);
     }
 }

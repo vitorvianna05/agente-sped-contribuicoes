@@ -1,6 +1,6 @@
 # ADR 0012 — Corte de relevância da consulta (`Retrieval:MinTopScore`)
 
-Data: 2026-12-07. Status: aceito. Responsável: Vitor Vianna. Complementa a ADR 0009 (o perfil
+Data: 2026-12-07. Status: aceito (perfis removidos pela ADR 0013; `Threshold`/`TopK` agora em `Retrieval`). Responsável: Vitor Vianna. Complementa a ADR 0009 (o perfil
 define `Threshold`/`TopK`) e a ADR 0011 (busca híbrida: a ordem é da fusão, `score` é o cosseno).
 
 ## Contexto

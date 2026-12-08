@@ -24,5 +24,13 @@ internal sealed class KnowledgeAccess(IAuthorizationService authorization, IOpti
         return (actor.PrincipalId, actor.OrganizationId);
     }
 
-    public PerfilProcessamento OperationalProfile() => RagOptionsValidator.OperationalProfile(options.Value);
+    public int TopK => options.Value.Retrieval.TopK;
+    public double? Threshold => options.Value.Retrieval.Threshold;
+
+    public ConfiguracaoProcessamento ProcessingConfiguration()
+    {
+        var configuration = options.Value.ProcessingConfiguration();
+        configuration.Validate();
+        return configuration;
+    }
 }

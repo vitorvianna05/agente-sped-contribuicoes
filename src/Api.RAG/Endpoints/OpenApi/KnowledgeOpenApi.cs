@@ -12,7 +12,7 @@ internal static class KnowledgeOpenApi
 {
     private const string DocumentPath = "/openapi/v1.json";
 
-    // Perfil de desenvolvimento de appsettings.Development.Example.json.
+    // Exemplo de metadados para desenvolvimento local; a configuração de processamento vem de Processing/Embeddings.
     private const string MetadataExample = """
         {
           "contractVersion": "1.0",
@@ -22,7 +22,6 @@ internal static class KnowledgeOpenApi
           "kind": "guide",
           "originUri": "https://example.com/guia-pratico.pdf",
           "officialVersion": "1.35",
-          "profileId": "d0c0a1e0-0000-4000-8000-000000000005",
           "applicabilities": [
             { "documentType": "EFD-Contribuicoes", "layoutVersion": "1.35", "officialBasis": "Desenvolvimento local" }
           ]
@@ -82,7 +81,7 @@ internal static class KnowledgeOpenApi
                                         ["metadata"] = new OpenApiSchema
                                         {
                                             Type = JsonSchemaType.String,
-                                            Description = "JSON de metadados (contractVersion 1.0). profileId deve existir em Processing:Profiles.",
+                                            Description = "JSON de metadados (contractVersion 1.0). Processado com a configuração vigente (Processing + Embeddings).",
                                             // Default preenche o campo no Swagger UI; ajustar officialVersion a cada envio.
                                             Default = JsonValue.Create(MetadataExample)
                                         }

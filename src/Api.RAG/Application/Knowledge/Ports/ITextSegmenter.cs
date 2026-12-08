@@ -4,5 +4,5 @@ namespace Api.RAG.Application.Knowledge.Ports;
 
 internal interface ITextSegmenter
 {
-    IReadOnlyList<Trecho> Segment(IReadOnlyList<ExtractedPage> pages, PerfilProcessamento profile, Guid generationId, DateTimeOffset at);
+    IReadOnlyList<Trecho> Segment(IReadOnlyList<ExtractedPage> pages, ConfiguracaoProcessamento configuration, Guid generationId, DateTimeOffset at);
 }

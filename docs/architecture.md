@@ -107,7 +107,7 @@ um cliente dela precisa ser ajustado para o contexto fiscal. Não alegar compati
 binária/contratual automática apenas por usar o mesmo SDK ou nome de tool.
 
 ConhecimentoService gera o embedding da consulta com espaço compatível, executa SQL
-parametrizado com operador cosseno `<=>`, filtra versão/aplicabilidade/publicação/geração/perfil,
+parametrizado com operador cosseno `<=>`, filtra versão/aplicabilidade/publicação/geração/modelo do embedding,
 ordena e limita resultados. Similaridade pode ser apresentada como `1 - distância`; limiar,
 topK, modelo, dimensão e segmentação dependem de avaliação. Busca exata é a baseline;
 HNSW é uma alternativa a medir, não uma condição comprovada pelo comentário do projeto de referência.
@@ -167,8 +167,8 @@ SQL exato/cosseno e snapshots são adaptadores internos, sem acesso direto da Ap
 As duas tools MCP já estão implementadas com schemas explícitos resolvidos, JSON estruturado
 e textual equivalentes. Handlers são registrados explicitamente no SDK, preservando o contrato
 estrito de argumentos. O padrão alternativo por atributos não foi usado para evitar regenerar
-schemas diferentes do catálogo fiscal versionado. A busca usa o perfil configurado
-(`Retrieval:AdoptedProfileId` ou o único perfil), sem catálogo nem perfil adotado.
+schemas diferentes do catálogo fiscal versionado. A busca usa a configuração vigente
+(`Processing` + `Embeddings`), sem perfis nem catálogo ([ADR 0013](../specs/001-base-fiscal-versionada/adrs/0013-remocao-perfis-processamento.md)).
 Referências históricas exigem geração efetivamente ativada; geração não concluída nunca é evidência.
 Aprovação, reprocessamento/retirada administrativos, descoberta de retenção, expurgo e corte de
 catálogo foram removidos pela [ADR 0009](../specs/001-base-fiscal-versionada/adrs/0009-simplificacao-ingestao-busca.md).

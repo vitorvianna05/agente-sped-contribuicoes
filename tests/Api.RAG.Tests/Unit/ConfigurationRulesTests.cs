@@ -16,16 +16,26 @@ public sealed class ConfigurationRulesTests
         Assert.Equal("RETENTION_NOT_CONFIGURED", Assert.Throws<KnowledgeException>(() => RagOptionsValidator.RequirePersistence(options, false)).Code);
     }
 
-    /// <summary>Ausência de perfil, ou mais de um sem Retrieval:AdoptedProfileId, é falha explícita de configuração.</summary>
+    /// <summary>
+    /// Sem perfis: a configuração de processamento vem de Processing + Embeddings. Valores padrão de segmentação
+    /// valem quando omitidos; modelo/dimensão continuam obrigatórios.
+    /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void MissingProfileIsConfigurationFailure()
+    public void ProcessingConfigurationComesFromCurrentSettings()
     {
-        var error = Assert.Throws<KnowledgeException>(() => RagOptionsValidator.OperationalProfile(new RagOptions()));
-        Assert.Contains("PROFILE", error.Message, StringComparison.Ordinal);
-        var ambiguous = new RagOptions();
-        ambiguous.Processing.Profiles = [new ProcessingProfile { Id = Guid.NewGuid().ToString() }, new ProcessingProfile { Id = Guid.NewGuid().ToString() }];
-        Assert.Equal("PROFILE_INCOMPATIBLE", Assert.Throws<KnowledgeException>(() => RagOptionsValidator.OperationalProfile(ambiguous)).Code);
+        var options = new RagOptions();
+        Assert.Throws<KnowledgeException>(() => options.ProcessingConfiguration().Validate());
+        options.Embeddings.Provider = "OpenAI";
+        options.Embeddings.Model = "text-embedding-3-small";
+        options.Embeddings.Dimensions = 1536;
+        var configuration = options.ProcessingConfiguration();
+        configuration.Validate();
+        Assert.Equal(("record-sections", "repeated-lines-v1", 400, 50), (configuration.SegmentationStrategy,
+            configuration.NormalizationVersion, configuration.ChunkTokens, configuration.OverlapTokens));
+        Assert.Equal(("OpenAI", "text-embedding-3-small", 1536, "cosine"), (configuration.EmbeddingProvider,
+            configuration.EmbeddingModel, configuration.EmbeddingDimensions, configuration.EmbeddingMetric));
+        Assert.Equal(5, options.Retrieval.TopK);
     }
 
     /// <summary>Retrieval:MinTopScore é similaridade de cosseno: fora de [-1, 1] ou não finito é recusado.</summary>

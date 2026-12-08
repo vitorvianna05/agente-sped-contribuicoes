@@ -18,27 +18,27 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
         string action, Guid id, string result, DateTimeOffset at, string correlation, CancellationToken cancellationToken) =>
         await new KnowledgeAuditWriter(connection, transaction).WriteAsync(new AuditEntry(Guid.NewGuid(), actor, organization, action, id, result, at, correlation), cancellationToken);
 
-    private static GeracaoProcessamento Generation(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3),
-        new ContentHash(r.GetString(4)), r.GetString(5), r.GetFieldValue<DateTimeOffset>(6),
-        r.IsDBNull(7) ? null : r.GetFieldValue<DateTimeOffset>(7), r.IsDBNull(8) ? null : r.GetFieldValue<DateTimeOffset>(8),
-        r.IsDBNull(9) ? null : new ContentHash(r.GetString(9)), r.IsDBNull(10) ? null : r.GetString(10));
+    private static GeracaoProcessamento Generation(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2),
+        new ContentHash(r.GetString(3)), r.GetString(4), r.GetFieldValue<DateTimeOffset>(5),
+        r.IsDBNull(6) ? null : r.GetFieldValue<DateTimeOffset>(6), r.IsDBNull(7) ? null : r.GetFieldValue<DateTimeOffset>(7),
+        r.IsDBNull(8) ? null : new ContentHash(r.GetString(8)), r.IsDBNull(9) ? null : r.GetString(9));
 
-    private const string GenerationColumns = "g.generation_id,g.document_version_id,g.operation_id,g.profile_id,g.source_hash,g.state,g.created_at,g.completed_at,g.superseded_at,g.content_manifest_hash,g.failure_code";
+    private const string GenerationColumns = "g.generation_id,g.document_version_id,g.operation_id,g.source_hash,g.state,g.created_at,g.completed_at,g.superseded_at,g.content_manifest_hash,g.failure_code";
 
     public async Task<EmbeddingJob?> ClaimEmbeddingAsync(DateTimeOffset now, TimeSpan lease, int maximumAttempts, CancellationToken cancellationToken)
     {
         await using var connection = await source.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var select = new NpgsqlCommand($"""
-            SELECT {GenerationColumns},p.definition,g.embedding_state,g.embedding_attempts,g.embedding_owner,g.embedding_until,o.correlation_id
-            FROM rag.generations g JOIN rag.processing_profiles p USING(profile_id) JOIN rag.operations o ON o.operation_id=g.operation_id
+            SELECT {GenerationColumns},g.processing_configuration,g.embedding_state,g.embedding_attempts,g.embedding_owner,g.embedding_until,o.correlation_id
+            FROM rag.generations g JOIN rag.operations o ON o.operation_id=g.operation_id
             WHERE g.preparation_state='ready' AND g.state='processing' AND
               (g.embedding_state='queued' OR (g.embedding_state='processing' AND g.embedding_until<=@now))
             ORDER BY g.created_at FOR UPDATE OF g SKIP LOCKED LIMIT 1
             """, connection, transaction);
         select.Parameters.AddWithValue("now", now);
         GeracaoProcessamento generation;
-        PerfilProcessamento profile;
+        ConfiguracaoProcessamento configuration;
         VectorProcessing state;
         string correlation;
         await using (var r = await select.ExecuteReaderAsync(cancellationToken))
@@ -49,9 +49,9 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
             }
 
             generation = Generation(r);
-            profile = JsonSerializer.Deserialize<PerfilProcessamento>(r.GetString(11), Json)!;
-            state = new VectorProcessing(r.GetString(12), r.GetInt32(13), r.IsDBNull(14) ? null : r.GetGuid(14), r.IsDBNull(15) ? null : r.GetFieldValue<DateTimeOffset>(15));
-            correlation = r.GetString(16);
+            configuration = JsonSerializer.Deserialize<ConfiguracaoProcessamento>(r.GetString(10), Json)!;
+            state = new VectorProcessing(r.GetString(11), r.GetInt32(12), r.IsDBNull(13) ? null : r.GetGuid(13), r.IsDBNull(14) ? null : r.GetFieldValue<DateTimeOffset>(14));
+            correlation = r.GetString(15);
         }
         var owner = Guid.NewGuid();
         try { state = state.Claim(owner, now, lease, maximumAttempts); }
@@ -90,7 +90,7 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new EmbeddingJob(generation.GenerationId, generation.OperationId, owner, profile, chunks.ToArray(), correlation);
+        return new EmbeddingJob(generation.GenerationId, generation.OperationId, owner, configuration, chunks.ToArray(), correlation);
     }
 
     private static async Task<(GeracaoProcessamento Generation, VectorProcessing State)> LockEmbeddingAsync(NpgsqlConnection connection,
@@ -105,9 +105,9 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
         }
 
         var generation = Generation(r);
-        var state = new VectorProcessing(r.GetString(11), r.GetInt32(12), r.IsDBNull(13) ? null : r.GetGuid(13), r.IsDBNull(14) ? null : r.GetFieldValue<DateTimeOffset>(14));
+        var state = new VectorProcessing(r.GetString(10), r.GetInt32(11), r.IsDBNull(12) ? null : r.GetGuid(12), r.IsDBNull(13) ? null : r.GetFieldValue<DateTimeOffset>(13));
         state.RequireOwner(job.Owner, at);
-        if (generation.OperationId != job.OperationId || generation.ProfileId != job.Profile.ProfileId)
+        if (generation.OperationId != job.OperationId)
         {
             throw new KnowledgeException("REVISION_MISMATCH");
         }
@@ -117,7 +117,7 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
 
     public async Task SaveVectorAsync(EmbeddingJob job, Guid chunkId, float[] vector, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        VectorProcessing.ValidateVector(vector, job.Profile.EmbeddingDimensions);
+        VectorProcessing.ValidateVector(vector, job.Configuration.EmbeddingDimensions);
         await using var connection = await source.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await LockEmbeddingAsync(connection, transaction, job, at, cancellationToken);
@@ -154,7 +154,7 @@ internal sealed partial class KnowledgeRepository(RagDataSource source, TimeProv
                     }
 
                     var values = r.GetFieldValue<Vector>(1).ToArray();
-                    VectorProcessing.ValidateVector(values, job.Profile.EmbeddingDimensions);
+                    VectorProcessing.ValidateVector(values, job.Configuration.EmbeddingDimensions);
                     hashes.Add(r.GetString(0) + ":" + ContentHash.Compute(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(values))).Value);
                 }
             }

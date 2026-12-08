@@ -40,13 +40,13 @@ dotnet run --project src/Api.RAG --launch-profile Api.RAG
 | --- | --- |
 | ConnectionStrings | Rag e RagMigration; identidades distintas para aplicação e migração. |
 | Authentication | JWT/emissor/audience/recurso HTTPS, hosts/origens e atribuições centrais no modo normal; em Development, `AllowedOrigins` inclui `https://localhost:60994` (Swagger). |
-| Processing | Limites (bytes, páginas, concorrência, timeout, lease, tentativas), `EmbeddingStageEnabled` (null = liga com a chave) e `Profiles`. |
-| Retrieval | `AdoptedProfileId` (opcional se houver um único perfil), tamanho e timeout da consulta. |
+| Processing | Limites (bytes, páginas, concorrência, timeout, lease, tentativas), `EmbeddingStageEnabled` (null = liga com a chave) e segmentação (`Segmenter`, `NormalizationVersion`, `ChunkTokens`, `OverlapTokens`). |
+| Retrieval | `TopK`, `Threshold`, `MinTopScore`, tamanho e timeout da consulta. |
 | Embeddings / OpenAI | Provider, dimensões, timeout e tentativas; `OpenAI:ApiKey`, `EmbeddingModel`, `ChatModel` e `Pricing`. |
 | Retention | Exigida para ingerir (versão, referência e prazos positivos), apenas registrada: não há expurgo. |
 
-A chave não é lida de `OPENAI_API_KEY`. `Processing:ProfileApprovalReference` e a seção
-`Evaluation` não têm efeito. Campos desconhecidos permanecem nulos, nunca zero.
+A chave não é lida de `OPENAI_API_KEY`. Não há perfis (ADR 0013): trocar modelo, dimensão ou segmentação exige
+reenviar os PDFs. A seção `Evaluation` não tem efeito. Campos desconhecidos permanecem nulos, nunca zero.
 
 ## Comandos de validação técnica
 

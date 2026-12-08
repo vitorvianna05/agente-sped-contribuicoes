@@ -4,7 +4,7 @@ using Api.RAG.Application.Knowledge.Ports;
 namespace Api.RAG.Ingestao;
 
 /// <summary>
-/// Normalização textual versionada pelo perfil. "repeated-lines-v1" remove linhas que se repetem em
+/// Normalização textual versionada pela configuração de processamento. "repeated-lines-v1" remove linhas que se repetem em
 /// quase todas as páginas (cabeçalho/rodapé), comparando-as com dígitos normalizados; elas dominavam
 /// os embeddings e aproximavam trechos sem relação. Conteúdo frequente, mas não universal, é mantido.
 /// </summary>

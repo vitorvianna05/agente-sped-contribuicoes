@@ -47,7 +47,7 @@ Raiz de consistência de publicação: `documentVersionId`, `sourceId`, `officia
 ### GeracaoProcessamento
 
 Entidade identificada e persistida separadamente, pertencente à versão: `generationId`,
-`documentVersionId`, `operationId`, `profileId`, `sourceHash`, `state`, `createdAt`,
+`documentVersionId`, `operationId`, `processingConfiguration`, `sourceHash`, `state`, `createdAt`,
 `completedAt?`, `supersededAt?`, `contentManifestHash?`, `failureCode?`.
 
 `queued → processing → succeeded | failed | cancelled`. Conteúdo de geração concluída é
@@ -70,31 +70,27 @@ impresso são conceitos separados. Com localização ausente, referência contin
 pelo trecho persistido. A API não expurga conteúdo (ADR 0009); tombstones anteriores ainda
 retornam `REFERENCE_PURGED` e referência inexistente retorna `REFERENCE_NOT_FOUND`.
 
-### PerfilProcessamento
+### ConfiguracaoProcessamento
 
-Raiz imutável: `profileId`, `extractorVersion`, `normalizationVersion`, `segmentationStrategy`,
-`segmentationParameters`, `embeddingProvider`, `embeddingModel`, `embeddingDimensions`,
-`embeddingMetric`, `queryNormalizationVersion`, `retrievalParameters`, `evaluationId?`,
-`adoptionState` (`candidate` ou `adopted`).
-
-Estratégia e parâmetros são externos/configuráveis, mas versionados (snapshot JSON por UUID e
-hash em `rag.processing_profiles`; UUID igual com definição diferente é `PROFILE_INCOMPATIBLE`).
-`adoptionState`/`evaluationId` são apenas validados quanto ao formato; não condicionam a busca.
-Perfil de busca: `Retrieval:AdoptedProfileId` ou o único perfil configurado, compatível com
-`Embeddings` (ADR 0009). `TopK` ausente = 5; `Threshold` ausente = sem corte. Nenhum valor de
-chunk, overlap, topK ou limiar foi avaliado (desvio registrado na ADR 0009).
-A query usa o mesmo espaço de embedding do perfil; busca exata por cosseno somente sobre
-gerações desse perfil, sem misturar distâncias de perfis diferentes, fundida por RRF com a busca
-textual (`rag.chunks.text_search`, português, seção + texto). `score` é o cosseno; a ordem é a da
-fusão (ADR 0011). Normalização `line-endings-v1` ou `repeated-lines-v1`; segmentação
-`structural`, `token-window` ou `record-sections` (seção = título "Registro XXXX: …" observado,
-herdado até o próximo; sumário não abre seção). O embedding recebe seção + texto; o texto
-persistido não muda.
+Sem perfis nem UUID ([ADR 0013](../adrs/0013-remocao-perfis-processamento.md)). A configuração vigente é: `extractorVersion`, `normalizationVersion`,
+`segmentationStrategy`, `chunkTokens`, `overlapTokens`, `tokenizerVersion` (`Processing`),
+`embeddingProvider`, `embeddingModel`, `embeddingDimensions` (`Embeddings`) e `embeddingMetric`
+(sempre cosseno). Ela é validada no startup (`PROCESSING_CONFIGURATION_INVALID`). Cada geração grava
+uma cópia em `rag.generations.processing_configuration`, e o worker processa com essa cópia.
+`Retrieval:TopK` (padrão 5) e `Retrieval:Threshold` (ausente = sem corte) são da consulta, não da
+geração. Nenhum valor de chunk, overlap, topK ou limiar foi avaliado (desvio registrado na ADR 0009).
+A query usa a configuração atual. A busca exata por cosseno considera só gerações do mesmo modelo
+e dimensão, sem misturar espaços de embedding diferentes, e é fundida por RRF com a busca textual
+(`rag.chunks.text_search`, português, seção + texto). `score` é o cosseno; a ordem é a da fusão
+(ADR 0011). Normalizações: `line-endings-v1` ou `repeated-lines-v1`. Segmentações: `structural`,
+`token-window` ou `record-sections`. Em `record-sections`, a seção é o título "Registro XXXX: …"
+observado, herdado até o próximo; o sumário não abre seção. O embedding recebe seção + texto; o
+texto persistido não muda.
 
 ### Catálogo (removido)
 
 `ConfiguracaoCatalogo` e o corte técnico de perfil foram removidos na ADR 0009. A tabela
-`rag.catalog` permanece no esquema, sem uso. Testes sintéticos usam perfil `Fake` explícito,
+`rag.catalog` permanece no esquema, sem uso. Testes sintéticos usam o provider `Fake` explícito,
 o que não é avaliação oficial de relevância.
 
 ### Operacao e TentativaConsumo
@@ -155,7 +151,7 @@ Não criar repositório genérico ou evento distribuído sem caso de uso demonst
 | Texto preparado | PDF suportado e origem consistente | `preparation_state` ready, trechos persistidos; operação queued/EMBEDDINGS_PENDING; versão inalterada. |
 | Vetores concluídos | Todos os trechos com vetor válido | Geração succeeded + manifesto; versão published com esta geração ativa (`activated_at`), anterior `superseded_at`; demais versões published da fonte → withdrawn; auditoria. |
 | Falha | PDF ilegível, limite, timeout, provedor ou tentativas esgotadas | Geração/operação failed com código; ponteiro ativo e publicação inalterados. |
-| Reenvio reaproveitado | Geração da mesma versão/perfil concluída ou em andamento, com trechos | Operação nova descartada; devolve a existente; publica a geração concluída se a versão não estiver published. |
+| Reenvio reaproveitado | Geração da mesma versão e configuração concluída ou em andamento, com trechos | Operação nova descartada; devolve a existente; publica a geração concluída se a versão não estiver published. |
 | Reenvio após falha/trechos ausentes | Nenhuma geração reaproveitável | Nova operação + nova geração queued. |
 
 Autorização é revalidada no caso de uso; estado no momento do efeito.
@@ -166,7 +162,7 @@ trechos no mesmo snapshot (RepeatableRead), nunca conteúdo parcial ou de outra 
 ## Verificação e gates
 
 Incremento textual dos ajustes 1–4: FonteOficial, VersaoDocumental, Aplicabilidade,
-GeracaoProcessamento, PerfilProcessamento, Trecho e Localizacao possuem implementação,
+GeracaoProcessamento, ConfiguracaoProcessamento, Trecho e Localizacao possuem implementação,
 com persistência em 0006_documents.sql. Referencia é o UUID global imutável vinculado ao
 trecho na mesma linha; resolução MCP/tombstone foram acrescentados no incremento seguinte. Perfis são snapshots JSON
 imutáveis por UUID/hash; aplicabilidades são filhos relacionais com ator/data do transporte.

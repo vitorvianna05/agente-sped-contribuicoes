@@ -4,10 +4,10 @@ using Api.RAG.Ingestao;
 
 namespace Api.RAG.Tests.Unit;
 
-/// <summary>Normalização de cabeçalhos repetidos e segmentação por registro (perfil de busca v2).</summary>
+/// <summary>Normalização de cabeçalhos repetidos e segmentação por registro (configuração de busca v2).</summary>
 public sealed class SegmentationQualityTests
 {
-    private static readonly PerfilProcessamento RecordProfile = DocumentInvariantsTests.Profile with
+    private static readonly ConfiguracaoProcessamento RecordConfiguration = DocumentInvariantsTests.Configuration with
     {
         NormalizationVersion = "repeated-lines-v1",
         SegmentationStrategy = "record-sections",
@@ -46,7 +46,7 @@ public sealed class SegmentationQualityTests
             Page(4, "Registro 9999: Encerramento do Arquivo Digital\nQTD_LIN quantidade total de linhas"),
             Page(5, "fim")
         };
-        var chunks = new TokenWindowSegmenter().Segment(pages, RecordProfile, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var chunks = new TokenWindowSegmenter().Segment(pages, RecordConfiguration, Guid.NewGuid(), DateTimeOffset.UtcNow);
         Assert.All(chunks, chunk => Assert.DoesNotContain("Guia Sintetico", chunk.Text, StringComparison.Ordinal));
         Assert.All(chunks.Where(chunk => chunk.Location.PhysicalPages[0] == 1), chunk => Assert.Null(chunk.Location.Section));
         Assert.Equal("Registro 0000: Abertura do Arquivo Digital",

@@ -35,12 +35,13 @@ startup lista as chaves ausentes/inválidas sem imprimir segredos (`OptionsValid
 | --- | --- |
 | Limites | `Processing:MaxFileBytes`, `MaxPages`, `MaxConcurrentJobs`, `TimeoutSeconds`, `LeaseSeconds` (> TimeoutSeconds), `MaxPreparationAttempts`; `Retrieval:MaxQueryCharacters`, `TimeoutSeconds`; `Embeddings:TimeoutSeconds`, `MaxAttempts`, `RetryDelayMilliseconds` (≥ 0). |
 | Identidade | Modo local: `Authentication:DisabledForDevelopment=true`. Com JWT: `Authority` (emissor HTTPS real), `Audience`, `Resource` (URL HTTPS terminada em /mcp), `AllowedHosts`, `RequireHttpsMetadata=true`, `CentralPermissionAssignments`. |
-| Perfil | `Processing:Profiles` com ao menos um perfil completo; `Retrieval:AdoptedProfileId` opcional quando há um único perfil. |
-| Embeddings / OpenAI | `Embeddings:Provider` OpenAI, `Dimensions` compatível com o perfil, `SdkAutomaticRetriesEnabled=false`; seção `OpenAI` (abaixo). |
+| Processamento | `Processing:Segmenter`, `NormalizationVersion`, `ChunkTokens`, `OverlapTokens` (padrões `record-sections`, `repeated-lines-v1`, 400, 50); `Retrieval:TopK` (padrão 5) e `Threshold` opcional. Sem perfis ([ADR 0013](../specs/001-base-fiscal-versionada/adrs/0013-remocao-perfis-processamento.md)). |
+| Embeddings / OpenAI | `Embeddings:Provider` OpenAI, `Dimensions` (1536 para text-embedding-3-small), `SdkAutomaticRetriesEnabled=false`; seção `OpenAI` (abaixo). |
 | Retenção | `Retention:PolicyVersion`, `ApprovalReference` e prazos positivos são exigidos para ingerir, mas apenas registrados: a API não expurga nada. |
 
-Sem efeito desde a ADR 0009: `Processing:ProfileApprovalReference`, a seção `Evaluation` e os
-campos `AdoptionState`/`EvaluationId` do perfil (este último só tem o formato validado).
+Trocar `Embeddings:Model`/`Dimensions` ou a segmentação exige reenviar os PDFs. Até isso acontecer, a busca
+responde `insufficient_evidence` (não há mais `PROFILE_INCOMPATIBLE`). As chaves antigas `Processing:Profiles`,
+`ProfileApprovalReference` e `Retrieval:AdoptedProfileId` são ignoradas.
 
 ## Api.Agente junto com a Api.RAG
 
@@ -102,9 +103,9 @@ No pgAdmin, o servidor **Api.RAG (local)** aparece no grupo *Agente SPED*; a sen
 `infra/local/pgadmin/acompanhar-ingestao.sql` mostra operações, gerações, trechos e auditoria.
 Para recomeçar do zero: `docker compose -f infra/local/docker-compose.yml down -v` e rodar o setup.
 
-O exemplo Development traz o perfil `candidate` `d0c0a1e0-0000-4000-8000-000000000005`
-(`repeated-lines-v1`, `record-sections` 400/50, text-embedding-3-small/1536; ADR 0011) e retenção `local-dev-v1`/
-`LOCAL-DEV-NOT-APPROVED`. São valores de desenvolvimento, não perfil avaliado nem política aprovada.
+O exemplo Development traz `repeated-lines-v1`, `record-sections` 400/50, text-embedding-3-small/1536
+(ADR 0011) e retenção `local-dev-v1`/`LOCAL-DEV-NOT-APPROVED`. São valores de desenvolvimento,
+não configuração avaliada nem política aprovada.
 
 ## Ingestão, reenvio e busca
 
@@ -123,7 +124,7 @@ O exemplo Development traz o perfil `candidate` `d0c0a1e0-0000-4000-8000-0000000
   fundidos por RRF): a ordem é a da fusão e `score` continua sendo o cosseno (ADR 0011).
 - `Retrieval:MinTopScore` (0,35 nos exemplos, ADR 0012): se o melhor cosseno da consulta ficar
   abaixo, a busca devolve `insufficient_evidence`/`BELOW_RELEVANCE_THRESHOLD` e a Api.Agente
-  responde `no_evidence` sem chamar o LLM. Fora do perfil: ajustar não exige reingestão.
+  responde `no_evidence` sem chamar o LLM. Ajustar não exige reingestão.
 - Relevância: `./scripts/local/avaliar-busca.ps1 -Detalhar` roda as consultas de
   `specs/001-base-fiscal-versionada/evaluation/busca-guia-1.35.json` no MCP local e mostra
   hit@k/MRR (exige o Guia 1.35 ingerido; conjunto técnico, não aprovado).
@@ -154,7 +155,7 @@ https://localhost:60994/openapi/v1.json. Fora de Development nada é registrado.
 | Chave | Uso na Api.RAG |
 | --- | --- |
 | `OpenAI:ApiKey` | Chave do cliente de embeddings. Prevalece `Embeddings:ApiKey` se também definida; valores diferentes falham no startup. |
-| `OpenAI:EmbeddingModel` | Preenche `Embeddings:Model` (`text-embedding-3-small`, 1536 dimensões). Deve coincidir com `EmbeddingModel` do perfil. |
+| `OpenAI:EmbeddingModel` | Preenche `Embeddings:Model` (`text-embedding-3-small`, 1536 dimensões). Trocar o modelo exige reenviar os PDFs. |
 | `OpenAI:ChatModel` | `gpt-4.1-mini`. Apenas validado: geração (resumo e resposta da pesquisa) pertence à Api.Agente; a Api.RAG não chama esse modelo. |
 | `OpenAI:Pricing` | `Currency` obrigatória quando há preços; valores não negativos por milhão de tokens. `Embedding:InputPerMillionTokens` gera o custo estimado em `rag.consumption_attempts` (`price_reference`/`price_version`; versão derivada dos valores quando `Version` é nulo). |
 

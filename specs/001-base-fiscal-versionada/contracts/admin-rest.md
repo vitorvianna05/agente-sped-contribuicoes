@@ -45,7 +45,8 @@ Em Development, o Swagger em `/swagger` (documento `/openapi/v1.json`) descreve 
 - `officialVersion`: string não vazia, sem inferência por data ou nome de arquivo.
 - `applicabilities`: 1 a 100 itens `{documentType, layoutVersion, officialBasis}`, sem par
   tipo/layout repetido. A busca filtra exatamente por esses valores.
-- `profileId`: UUID de um perfil em `Processing:Profiles`.
+- Não há `profileId`: o documento é processado com a configuração vigente (`Processing` + `Embeddings`,
+  [ADR 0013](../adrs/0013-remocao-perfis-processamento.md)). Enviar o campo é propriedade desconhecida → 400 `INVALID_METADATA`.
 
 Upload admite exatamente um arquivo `arquivo` (`application/pdf`, assinatura `%PDF-`) e um campo
 `metadata`; o nome do arquivo não define versão. Limites `Processing:MaxFileBytes` e
@@ -54,7 +55,8 @@ Validação possível antes da aceitação gera erro síncrono; falha posterior 
 
 ## Reenvio e idempotência natural
 
-A identidade é `issuer` + `officialIdentifier` + `officialVersion` + `profileId`:
+A identidade é `issuer` + `officialIdentifier` + `officialVersion`; a geração é reaproveitada quando foi
+processada com a mesma configuração vigente:
 
 - geração concluída ou em andamento, com trechos → devolve a operação existente sem reprocessar
   (200 se terminal, 202 caso contrário); se essa geração estiver concluída e a versão não publicada,
@@ -63,7 +65,8 @@ A identidade é `issuer` + `officialIdentifier` + `officialVersion` + `profileId
 - mesma versão com bytes diferentes → 409 `VERSION_CONTENT_CONFLICT`;
 - `title`/`kind`/`originUri` diferentes para a mesma fonte, ou demais metadados diferentes para a
   mesma versão → 409 `SOURCE_METADATA_CONFLICT`;
-- `profileId` com definição diferente da persistida → 409 `PROFILE_INCOMPATIBLE`.
+- configuração vigente diferente da gravada na geração (modelo, dimensão, segmentação) → nova operação e
+  nova geração, publicada ao concluir: é assim que se reingere.
 
 Envios concorrentes do mesmo documento são serializados e convergem para a mesma operação; nenhuma
 operação órfã fica em `queued`. Para refazer um documento, reenviá-lo; não apagar trechos à mão.
@@ -99,7 +102,7 @@ Problem Details com `type`, `title`, `status`, `detail` sanitizado e extensões 
 | 400 | INVALID_METADATA, INVALID_ARGUMENT |
 | 401 / 403 | AUTHENTICATION_REQUIRED / PERMISSION_DENIED |
 | 404 | RESOURCE_NOT_FOUND (inclui rotas removidas) |
-| 409 | VERSION_CONTENT_CONFLICT, SOURCE_METADATA_CONFLICT, PROFILE_INCOMPATIBLE, INVALID_STATE, RETENTION_NOT_CONFIGURED |
+| 409 | VERSION_CONTENT_CONFLICT, SOURCE_METADATA_CONFLICT, PROCESSING_CONFIGURATION_INVALID, INVALID_STATE, RETENTION_NOT_CONFIGURED |
 | 413 / 415 / 422 | FILE_TOO_LARGE / UNSUPPORTED_FORMAT / PDF_TEXT_UNAVAILABLE, PDF_PAGE_LIMIT |
 | 429 | ADMISSION_LIMIT |
 | 503 / 504 | DEPENDENCY_UNAVAILABLE / OPERATION_TIMEOUT |

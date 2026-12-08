@@ -104,7 +104,7 @@ public sealed class CompleteRagJourneyTests(FoundationDatabase database) : IClas
         var provider = new CountingProvider();
         await using var application = Application(host, provider);
         using var client = IngestionContractTests.Client(host, scopes: Scopes, application: application);
-        // Tipo exclusivo: vetores sintéticos empatam e o TopK do perfil de teste é pequeno.
+        // Tipo exclusivo: vetores sintéticos empatam e o Retrieval:TopK de teste é pequeno.
         var type = "auto-publish-" + Guid.NewGuid().ToString("N");
         var metadata = IngestionContractTests.Metadata() with
         {
@@ -260,11 +260,20 @@ public sealed class CompleteRagJourneyTests(FoundationDatabase database) : IClas
         Assert.Equal("published", (await DocumentAsync(client, retried.GetProperty("documentVersionId").GetGuid())).GetProperty("publicationState").GetString());
 
         using var scope = application.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<IOptions<RagOptions>>().Value.Retrieval.AdoptedProfileId = Guid.NewGuid().ToString();
-        var calls = provider.Calls;
-        var missingProfile = await CallAsync(client, "BuscarConhecimento", new() { ["consulta"] = "missing profile", ["tipoDocumento"] = "synthetic-type", ["versaoLayout"] = "synthetic-layout" });
-        Assert.Equal("PROFILE_INCOMPATIBLE", missingProfile.Error!.Code);
-        Assert.Equal(calls, provider.Calls);
+        // Sem perfis: trocar o modelo de embedding não gera erro; gerações de outro modelo ficam fora da busca até reingerir.
+        var embeddings = scope.ServiceProvider.GetRequiredService<IOptions<RagOptions>>().Value.Embeddings;
+        var model = embeddings.Model;
+        embeddings.Model = "another-synthetic-model";
+        try
+        {
+            var otherModel = await CallAsync(client, "BuscarConhecimento", new() { ["consulta"] = "other model", ["tipoDocumento"] = "synthetic-type", ["versaoLayout"] = "synthetic-layout" });
+            Assert.Null(otherModel.Error);
+            Assert.Equal("insufficient_evidence", otherModel.Status);
+        }
+        finally
+        {
+            embeddings.Model = model;
+        }
     }
 
     /// <summary>Endpoints administrativos de ciclo de vida não existem mais.</summary>

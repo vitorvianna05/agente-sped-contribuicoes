@@ -22,7 +22,7 @@ public sealed partial class FoundationTests
             database.Options.Embeddings, new ConsumptionPrice(2m, "TEST", "synthetic-table", "v1"));
         var request = new EmbeddingRequest(operation.OperationId, operation.CorrelationId, "synthetic", "Fake", "synthetic-vector-v1", 3);
         var error = await Assert.ThrowsAsync<KnowledgeException>(() => provider.GenerateAsync(request, token));
-        Assert.Equal("PROFILE_INCOMPATIBLE", error.Code);
+        Assert.Equal("EMBEDDING_INCOMPATIBLE", error.Code);
         Assert.Equal(1, inner.Calls);
         await using var connection = await database.Source.OpenAsync(token);
         await using var command = new NpgsqlCommand("""

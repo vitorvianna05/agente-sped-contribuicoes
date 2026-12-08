@@ -12,13 +12,13 @@ internal sealed partial class TokenWindowSegmenter : ITextSegmenter
     [GeneratedRegex(@"\S+")]
     private static partial Regex Tokens();
 
-    public IReadOnlyList<Trecho> Segment(IReadOnlyList<ExtractedPage> pages, PerfilProcessamento profile, Guid generationId, DateTimeOffset at)
+    public IReadOnlyList<Trecho> Segment(IReadOnlyList<ExtractedPage> pages, ConfiguracaoProcessamento configuration, Guid generationId, DateTimeOffset at)
     {
-        profile.Validate();
+        configuration.Validate();
         var result = new List<Trecho>();
-        var sections = profile.SegmentationStrategy == StructuralSegmenter.RecordSections;
+        var sections = configuration.SegmentationStrategy == StructuralSegmenter.RecordSections;
         string? section = null; // Título do registro corrente, observado no documento e herdado nas páginas seguintes.
-        foreach (var page in PageNormalizer.Normalize(pages, profile.NormalizationVersion))
+        foreach (var page in PageNormalizer.Normalize(pages, configuration.NormalizationVersion))
         {
             // Sumário cita títulos de registros sem defini-los: não abre seção e encerra a herança.
             var contents = sections && StructuralSegmenter.IsContentsPage(page.Text);
@@ -26,16 +26,16 @@ internal sealed partial class TokenWindowSegmenter : ITextSegmenter
             {
                 section = null;
             }
-            foreach (var span in StructuralSegmenter.Occurrences(page.Text, contents ? "token-window" : profile.SegmentationStrategy))
+            foreach (var span in StructuralSegmenter.Occurrences(page.Text, contents ? "token-window" : configuration.SegmentationStrategy))
             {
                 if (sections && !contents && StructuralSegmenter.HeadingAt(page.Text, span.Start) is { } heading)
                 {
                     section = heading;
                 }
                 var matches = Tokens().Matches(page.Text.Substring(span.Start, span.Length));
-                for (var first = 0; first < matches.Count; first += profile.ChunkTokens - profile.OverlapTokens)
+                for (var first = 0; first < matches.Count; first += configuration.ChunkTokens - configuration.OverlapTokens)
                 {
-                    var last = Math.Min(matches.Count, first + profile.ChunkTokens) - 1;
+                    var last = Math.Min(matches.Count, first + configuration.ChunkTokens) - 1;
                     var start = span.Start + matches[first].Index;
                     var length = span.Start + matches[last].Index + matches[last].Length - start;
                     var text = page.Text.Substring(start, length);

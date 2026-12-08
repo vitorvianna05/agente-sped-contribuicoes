@@ -6,15 +6,14 @@ namespace Api.RAG.Tests.Unit;
 /// <summary>Publicação automática e vetores independem de HTTP, banco e IA real.</summary>
 public sealed class VectorDomainTests
 {
-    /// <summary>Publicação exige geração íntegra da própria versão; aceita perfil candidato e substitui a geração ativa.</summary>
+    /// <summary>Publicação exige geração íntegra da própria versão; e substitui a geração ativa.</summary>
     [Fact, Trait("Category", "Unit")]
     public void PublicationRequiresCompletedGenerationOfSameVersion()
     {
         var at = DateTimeOffset.UtcNow;
-        var profile = DocumentInvariantsTests.Profile;
         var hash = ContentHash.Compute("synthetic"u8);
         var document = new VersaoDocumental(Guid.NewGuid(), Guid.NewGuid(), "opaque", hash, Guid.NewGuid(), "unpublished", null, null, null, null, Guid.NewGuid(), at);
-        var generation = new GeracaoProcessamento(Guid.NewGuid(), document.DocumentVersionId, Guid.NewGuid(), profile.ProfileId, hash, "queued", at);
+        var generation = new GeracaoProcessamento(Guid.NewGuid(), document.DocumentVersionId, Guid.NewGuid(), hash, "queued", at);
         Assert.Throws<KnowledgeException>(() => document.PublishGeneration(generation, "actor", at));
         generation = generation.Start().Finish("succeeded", at, hash, null);
         var published = document.PublishGeneration(generation, "actor", at);
@@ -22,13 +21,13 @@ public sealed class VectorDomainTests
         Assert.Equal(generation.GenerationId, published.ActiveGenerationId);
         Assert.Equal("actor", published.ApprovedBy);
 
-        var replacement = new GeracaoProcessamento(Guid.NewGuid(), document.DocumentVersionId, Guid.NewGuid(), profile.ProfileId, hash, "queued", at)
+        var replacement = new GeracaoProcessamento(Guid.NewGuid(), document.DocumentVersionId, Guid.NewGuid(), hash, "queued", at)
             .Start().Finish("succeeded", at.AddMinutes(1), hash, null);
         var replaced = published.PublishGeneration(replacement, "other", at.AddMinutes(1));
         Assert.Equal(replacement.GenerationId, replaced.ActiveGenerationId);
         Assert.Equal("actor", replaced.ApprovedBy);
 
-        var foreign = new GeracaoProcessamento(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), profile.ProfileId, hash, "queued", at)
+        var foreign = new GeracaoProcessamento(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), hash, "queued", at)
             .Start().Finish("succeeded", at, hash, null);
         Assert.Throws<KnowledgeException>(() => document.PublishGeneration(foreign, "actor", at));
         var withdrawn = published.Withdraw(at);

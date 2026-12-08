@@ -30,7 +30,7 @@ internal sealed class OpenAiEmbeddingService(IOptions<RagOptions> options, IHttp
             var embeddings = result.Value;
             if (embeddings.Count != 1)
             {
-                throw new KnowledgeException("PROFILE_INCOMPATIBLE");
+                throw new KnowledgeException("EMBEDDING_INCOMPATIBLE");
             }
             return new EmbeddingResponse(embeddings[0].ToFloats().ToArray(), InputTokens: embeddings.Usage?.InputTokenCount,
                 EmbeddingTokens: embeddings.Usage?.InputTokenCount);

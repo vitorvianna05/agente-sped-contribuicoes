@@ -12,7 +12,7 @@ internal sealed class ProcessarGeracao(IDocumentStore store, IPdfTextExtractor e
         {
             using var original = new MemoryStream(job.Original, writable: false);
             var pages = await extractor.ExtractAsync(original, cancellationToken);
-            chunks = segmenter.Segment(pages, job.Profile, job.GenerationId, clock.GetUtcNow());
+            chunks = segmenter.Segment(pages, job.Configuration, job.GenerationId, clock.GetUtcNow());
             cancellationToken.ThrowIfCancellationRequested();
         }
         catch (KnowledgeException exception)
