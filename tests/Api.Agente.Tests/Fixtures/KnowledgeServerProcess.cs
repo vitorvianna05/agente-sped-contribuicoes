@@ -39,10 +39,7 @@ internal sealed class KnowledgeServerProcess : IAsyncDisposable
         };
         start.ArgumentList.Add(typeof(KnowledgeServerProcess).Assembly.Location);
         start.ArgumentList.Add("--knowledge-server");
-        foreach (var key in start.Environment.Keys.Where(key => key is not ("PATH" or "SystemRoot" or "WINDIR" or "TEMP" or "TMP" or "DOTNET_ROOT")).ToArray())
-        {
-            start.Environment.Remove(key);
-        }
+        ChildProcessEnvironment.Minimize(start);
         var process = Process.Start(start)!;
         var error = process.StandardError.ReadToEndAsync(CancellationToken.None);
         try
