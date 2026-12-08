@@ -62,10 +62,13 @@ dotnet run --project src/Api.Agente --no-launch-profile -- --migrate-agent
 1. New > Web Service > repositório GitHub; Runtime **Docker**; Dockerfile Path
    `src/Api.RAG/Dockerfile`; Docker Build Context `.`; Instance **Free**; mesma região do Neon.
 2. Environment: copiar `deploy/render-api-rag.env.example`, preencher os `<...>` e marcar segredos
-   (`ConnectionStrings__Rag` com `rag_application`, `OpenAI__ApiKey`). Primeira vez:
-   `Transport__TrustedNetworks__0=10.0.0.0/8` e `Logging__LogLevel__Microsoft.AspNetCore.HttpOverrides=Debug`.
-3. Deploy. Verificação: `POST https://<SERVICO-RAG>.onrender.com/mcp` sem token deve dar **401**.
-   Se der 400 `INVALID_ARGUMENT`, ver nos logs "Unknown proxy" e ajustar a rede; depois retirar o log Debug.
+   (`ConnectionStrings__Rag` com `rag_application`, `OpenAI__ApiKey`). O proxy do Render entrega a
+   requisição pelo loopback do contêiner (remetente `127.0.0.1`, observado em 2026-12-08), por isso
+   `Transport__TrustedProxies__0=127.0.0.1` (já no exemplo). Arquivos `deploy/*.env` preenchidos ficam fora do Git.
+3. Deploy. Verificação: `POST https://<SERVICO-RAG>.onrender.com/mcp` com corpo JSON-RPC e sem token deve
+   dar **401** (sem `Content-Type` o MCP responde 415, o que também prova que o transporte passou).
+   Se der 400 `INVALID_ARGUMENT`, procurar nos logs `Transport rejected`: a linha diz se o host não está em
+   `Authentication__AllowedHosts` ou qual remetente (o proxy) deve entrar em `Transport__TrustedProxies`/`TrustedNetworks`.
 4. Ingestão do guia (≈7 min, ≈US$ 0,01; manter a operação sendo consultada para o serviço não dormir):
 
 ```powershell
@@ -83,7 +86,9 @@ Remove-Item Env:RAG_ACCESS_TOKEN
 2. Environment Variables (Production): copiar `deploy/vercel-api-agente.env.example`, preencher e
    marcar como Sensitive: `KnowledgeMcp__BearerToken` (token do agente-para-rag),
    `Llm__ApiKey`, `AgentData__ConnectionString` (`agente_application`). Primeira vez:
-   `Transport__TrustedNetworks__0=10.0.0.0/8` + log Debug de HttpOverrides, como no Render.
+   `Transport__TrustedNetworks__0=10.0.0.0/8` + `Logging__LogLevel__Microsoft.AspNetCore.HttpOverrides=Debug`
+   (a Api.Agente ainda não tem o log `Transport rejected`; o remetente aparece como "Unknown proxy").
+   No Render o remetente foi `127.0.0.1`; se a Vercel também usar loopback, trocar por `Transport__TrustedProxies__0=127.0.0.1`.
 3. Deploy. Verificação: `GET https://<PROJETO>.vercel.app/health/live` → **200**;
    `POST /api/v1/analises` sem token → **401**.
 

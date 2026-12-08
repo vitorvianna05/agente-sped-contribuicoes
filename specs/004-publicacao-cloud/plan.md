@@ -43,6 +43,9 @@ Os proxies das plataformas não têm IP documentado aqui. No primeiro deploy, co
 `Logging__LogLevel__Microsoft.AspNetCore.HttpOverrides=Debug` e uma rede provisória privada
 (ex.: `10.0.0.0/8`); requisições de remetente fora da lista geram log "Unknown proxy" com o IP.
 Fixar a menor rede observada e voltar o log ao padrão. Nunca usar `0.0.0.0/0` (o validador recusa).
+Observado no Render (2026-12-08): o proxy chega pelo loopback do contêiner (`127.0.0.1`), então a Api.RAG
+usa `Transport:TrustedProxies=127.0.0.1`; a guarda de transporte da Api.RAG registra `Transport rejected` com o
+remetente ou o host recusado.
 Os containers só são alcançáveis pelo proxy da plataforma; por isso confiar na rede interna dele
 é aceitável para a demo.
 
