@@ -10,7 +10,7 @@ namespace Api.Agente.Infrastructure.Security;
 
 internal static class AnalysisAuthorization
 {
-    private static readonly string[] Permissions = ["analysis.execute", "analysis.search", "analysis.diagnose"];
+    private static readonly string[] Permissions = ["analysis.execute", "analysis.search", "analysis.diagnose", A2a.SofiaOptions.Permissao];
     public static void AddAnalysisAuthorization(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var local = environment.IsDevelopment() && configuration.GetValue<bool>("Authentication:DisabledForDevelopment");
@@ -87,7 +87,7 @@ internal sealed class LocalAgentAuthentication(IOptionsMonitor<AuthenticationSch
             return Task.FromResult(AuthenticateResult.Fail("Loopback required."));
         }
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([
-            new Claim("sub", "development-local"), new Claim("scope", "analysis.execute analysis.search analysis.diagnose")
+            new Claim("sub", "development-local"), new Claim("scope", "analysis.execute analysis.search analysis.diagnose sofia.a2a")
         ], SchemeName)), SchemeName)));
     }
 }

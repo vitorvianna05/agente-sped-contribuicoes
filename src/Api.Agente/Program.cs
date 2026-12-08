@@ -1,4 +1,5 @@
 using System.Net;
+using Api.Agente.A2a;
 using Api.Agente.Analise;
 using Api.Agente.Contracts;
 using Api.Agente.Infrastructure;
@@ -74,6 +75,7 @@ public sealed partial class Program
         builder.Services.AddSingleton<IValidateOptions<SpedParserOptions>>(provider => provider.GetRequiredService<AgenteOptionsValidator>());
         builder.Services.AddScoped<ISpedParser, SpedParser>();
         builder.Services.AddAnalysisAuthorization(builder.Configuration, builder.Environment);
+        builder.Services.AddSofiaA2a();
         builder.Services.AddControllers();
         // Borda HTTP lida das opções validadas (appsettings, variáveis de ambiente ou testes), não do builder.
         builder.Services.AddCors();
@@ -180,9 +182,12 @@ public sealed partial class Program
         app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseSofiaA2aGuard();
         if (app.Environment.IsDevelopment()) { app.UseAgentSwagger(); }
         // CORS só nas rotas da API; health e Swagger não recebem permissão de origem.
         app.MapControllers().RequireCors(AgentCorsOptions.Policy);
+        // A2A é servidor-servidor (SOFIA backend): sem CORS.
+        app.MapSofiaA2a();
         app.MapGet("/health/live", () => Results.Ok(new { status = "alive", analysisAvailable = false })).AllowAnonymous();
         await app.RunAsync();
     }

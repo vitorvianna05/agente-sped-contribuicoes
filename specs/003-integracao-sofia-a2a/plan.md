@@ -1,6 +1,7 @@
 # Plano — SOFIA cliente A2A / Api.Agente servidor especializado
 
-Data: 2026-11-10. Desenho, sem implementação; não modificar Api.RAG ou seu consumo MCP.
+Data: 2026-11-10; implementação AA002–AA008 em 2026-12-08 ([ADR 0003](adrs/0003-servidor-a2a-sdk.md)).
+Não modificar Api.RAG ou seu consumo MCP.
 
 ## Limites e fluxo
 

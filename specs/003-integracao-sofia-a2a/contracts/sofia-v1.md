@@ -1,7 +1,7 @@
 # Perfil de integração SOFIA — contrato de negócio 1.0
 
-Estado: DTOs e validação executáveis (AA002, `src/Api.Agente/A2a/Contracts/`); nenhum handler
-A2A ou Agent Card ainda. Schemas: [solicitação](sofia-v1-solicitacao.schema.json),
+Estado: DTOs e validação (AA002, `src/Api.Agente/A2a/Contracts/`) e servidor A2A com Agent Card
+(AA005–AA007, `src/Api.Agente/A2a/`, [ADR 0003](../adrs/0003-servidor-a2a-sdk.md)), desligado por padrão. Schemas: [solicitação](sofia-v1-solicitacao.schema.json),
 [resultado](sofia-v1-resultado.schema.json). Campos desconhecidos são tolerados (v1 compatível);
 `erro` é obrigatório em status erro e proibido em concluido.
 Referência lida: skills locais sofia-a2a-contrato/references/contrato-sofia-v1.md e

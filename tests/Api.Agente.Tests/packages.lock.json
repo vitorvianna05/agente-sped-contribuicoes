@@ -686,12 +686,32 @@
       "api.agente": {
         "type": "Project",
         "dependencies": {
+          "A2A.AspNetCore": "[0.3.4-preview, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )",
           "ModelContextProtocol": "[2.3.0, )",
           "Npgsql": "[10.0.3, )",
           "OpenAI": "[2.14.0, )",
           "Swashbuckle.AspNetCore.SwaggerUI": "[10.3.1, )"
+        }
+      },
+      "A2A": {
+        "type": "CentralTransitive",
+        "requested": "[0.3.4-preview, )",
+        "resolved": "0.3.4-preview",
+        "contentHash": "MVKW7s2ZYJejzhk7swJMGmblC2PDtPr+lxse7XeJ0jlSMWcBnjvZeIHPw5joc1xYliV4O2iKhSIlt7vE43DwGA==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.3.0",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.3"
+        }
+      },
+      "A2A.AspNetCore": {
+        "type": "CentralTransitive",
+        "requested": "[0.3.4-preview, )",
+        "resolved": "0.3.4-preview",
+        "contentHash": "7eiCM8vVkGQ4w1W7ageFjegmcOULgHWoFAraahsD5BaKoLD2oSvndEjOXyHq8HijzNWTzvO2IsAHXKMAG+3BdA==",
+        "dependencies": {
+          "A2A": "0.3.4-preview"
         }
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
