@@ -4,8 +4,8 @@
 .DESCRIPTION
     Requer a API em execução (Development, autenticação local por loopback). Para a RAG publicada,
     definir $env:RAG_ACCESS_TOKEN (token Auth0) e -BaseUrl https://<servico>.onrender.com. Sem -PdfPath,
-    gera um PDF sintético de duas páginas. Os metadados usam o perfil de desenvolvimento
-    configurado em appsettings.Development.json.
+    gera um PDF sintético de duas páginas. A segmentação e o embedding seguem a configuração
+    vigente da Api.RAG (Processing e Embeddings), sem perfis.
 .EXAMPLE
     ./scripts/local/ingest-sample.ps1
     ./scripts/local/ingest-sample.ps1 -PdfPath C:\docs\guia-pratico.pdf -OfficialIdentifier guia-efd-contribuicoes -OfficialVersion 1.35
@@ -14,7 +14,6 @@
 param(
     [string]$PdfPath,
     [string]$BaseUrl = 'https://localhost:60994',
-    [string]$ProfileId = 'd0c0a1e0-0000-4000-8000-000000000005',
     [string]$Issuer = 'RFB',
     [string]$OfficialIdentifier = 'documento-sintetico-local',
     [string]$Title = 'Documento sintético de desenvolvimento',
@@ -68,7 +67,6 @@ $metadata = [ordered]@{
     kind               = $Kind
     originUri          = $OriginUri
     officialVersion    = $OfficialVersion
-    profileId          = $ProfileId
     applicabilities    = @([ordered]@{ documentType = 'EFD-Contribuicoes'; layoutVersion = '1.35'; officialBasis = 'Desenvolvimento local' })
 } | ConvertTo-Json -Depth 5 -Compress
 
