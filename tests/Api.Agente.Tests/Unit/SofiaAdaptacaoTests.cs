@@ -119,8 +119,15 @@ public sealed class SofiaAdaptacaoTests
     {
         var opcoes = new SofiaOptions
         {
-            Enabled = true, AgentId = "agente-sped", AgentName = "Agente", PublicUrl = url, MaxDocumentos = 1,
-            MaxCaracteresPorDocumento = 10, MaxCaracteresTotal = 10, MaxCaracteresPergunta = 10, MaxTarefasEmMemoria = 1
+            Enabled = true,
+            AgentId = "agente-sped",
+            AgentName = "Agente",
+            PublicUrl = url,
+            MaxDocumentos = 1,
+            MaxCaracteresPorDocumento = 10,
+            MaxCaracteresTotal = 10,
+            MaxCaracteresPergunta = 10,
+            MaxTarefasEmMemoria = 1
         };
         var validador = new SofiaOptionsValidator(new Ambiente(ambiente));
         Assert.Equal(valido, validador.Validate(null, opcoes).Succeeded);
@@ -154,9 +161,15 @@ internal static class SofiaOptionsTestExtensions
     {
         var copia = new SofiaOptions
         {
-            Enabled = origem.Enabled, AgentId = origem.AgentId, AgentName = origem.AgentName, PublicUrl = origem.PublicUrl,
-            MaxDocumentos = origem.MaxDocumentos, MaxCaracteresPorDocumento = origem.MaxCaracteresPorDocumento,
-            MaxCaracteresTotal = origem.MaxCaracteresTotal, MaxCaracteresPergunta = origem.MaxCaracteresPergunta, MaxTarefasEmMemoria = origem.MaxTarefasEmMemoria
+            Enabled = origem.Enabled,
+            AgentId = origem.AgentId,
+            AgentName = origem.AgentName,
+            PublicUrl = origem.PublicUrl,
+            MaxDocumentos = origem.MaxDocumentos,
+            MaxCaracteresPorDocumento = origem.MaxCaracteresPorDocumento,
+            MaxCaracteresTotal = origem.MaxCaracteresTotal,
+            MaxCaracteresPergunta = origem.MaxCaracteresPergunta,
+            MaxTarefasEmMemoria = origem.MaxTarefasEmMemoria
         };
         ajuste(copia);
         return copia;
