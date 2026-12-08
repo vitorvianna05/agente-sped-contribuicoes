@@ -6,9 +6,10 @@ using Microsoft.Extensions.Options;
 
 namespace Api.RAG.Infrastructure.Security;
 
-internal sealed class TransportGuardMiddleware(RequestDelegate next)
+internal sealed partial class TransportGuardMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, IOptions<RagOptions> options, IHostEnvironment environment)
+    public async Task InvokeAsync(HttpContext context, IOptions<RagOptions> options, IHostEnvironment environment,
+        ILogger<TransportGuardMiddleware> logger)
     {
         var auth = options.Value.Authentication;
         var maximum = options.Value.Processing.MaxFileBytes;
@@ -30,9 +31,16 @@ internal sealed class TransportGuardMiddleware(RequestDelegate next)
             options.Value.ConfigurationPurpose == "SyntheticTestsOnly_NotApprovedForProduction";
         var loopback = host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
             (IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
-        if (!auth.AllowedHosts.Contains(host, StringComparer.OrdinalIgnoreCase) ||
-            (!context.Request.IsHttps && !(synthetic && loopback)))
+        if (!auth.AllowedHosts.Contains(host, StringComparer.OrdinalIgnoreCase))
         {
+            LogHostRejected(logger, host);
+            throw new KnowledgeException("INVALID_ARGUMENT");
+        }
+        if (!context.Request.IsHttps && !(synthetic && loopback))
+        {
+            // Sem HTTPS efetivo: o X-Forwarded-Proto não foi aplicado, então o remetente é o próprio proxy (não o cliente).
+            LogNotHttps(logger, context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                context.Request.Headers.ContainsKey("X-Forwarded-Proto"));
             throw new KnowledgeException("INVALID_ARGUMENT");
         }
 
@@ -44,4 +52,12 @@ internal sealed class TransportGuardMiddleware(RequestDelegate next)
 
         await next(context);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Transport rejected: host {Host} is not in Authentication:AllowedHosts")]
+    private static partial void LogHostRejected(ILogger logger, string host);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Transport rejected: request is not HTTPS; sender {RemoteIp} (X-Forwarded-Proto present: {HasForwardedProto}). If this is the platform proxy, add its network to Transport:TrustedNetworks")]
+    private static partial void LogNotHttps(ILogger logger, string remoteIp, bool hasForwardedProto);
 }
