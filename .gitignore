@@ -18,6 +18,8 @@ src/Api.RAG/appsettings.Development.json
 src/Api.Agente/appsettings.Development.json
 .env.*
 !.env.example
+# Variáveis preenchidas para Render/Vercel (contêm segredos); só os *.env.example vão para o Git
+deploy/*.env
 .aws/
 *.pfx
 *.p12
