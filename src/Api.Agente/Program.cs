@@ -140,9 +140,16 @@ public sealed partial class Program
                 var ip = context.Connection.RemoteIpAddress;
                 var testLoopback = app.Environment.IsEnvironment("Testing") && ip is not null &&
                     IPAddress.IsLoopback(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip);
-                if ((!context.Request.IsHttps && !testLoopback) ||
-                    !options.Authentication.AllowedHosts.Contains(context.Request.Host.Host, StringComparer.OrdinalIgnoreCase))
+                if (!context.Request.IsHttps && !testLoopback)
                 {
+                    // Sem HTTPS efetivo o X-Forwarded-Proto não foi aplicado: o remetente é o próprio proxy, não o cliente.
+                    TransportNotHttps(app.Logger, ip?.ToString() ?? "unknown", context.Request.Headers.ContainsKey("X-Forwarded-Proto"));
+                    await Problem(context, 403, "TRANSPORT_DENIED");
+                    return;
+                }
+                if (!options.Authentication.AllowedHosts.Contains(context.Request.Host.Host, StringComparer.OrdinalIgnoreCase))
+                {
+                    TransportHostRejected(app.Logger, context.Request.Host.Host);
                     await Problem(context, 403, "TRANSPORT_DENIED");
                     return;
                 }
@@ -241,4 +248,11 @@ public sealed partial class Program
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Agent request actor={Actor} correlation={Correlation} status={Status}")]
     private static partial void RequestCompleted(ILogger logger, string actor, string correlation, int status);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Transport rejected: request is not HTTPS; sender {RemoteIp} (X-Forwarded-Proto present: {HasForwardedProto}). If this is the platform proxy, add it to Transport:TrustedProxies or Transport:TrustedNetworks")]
+    private static partial void TransportNotHttps(ILogger logger, string remoteIp, bool hasForwardedProto);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Transport rejected: host {Host} is not in Authentication:AllowedHosts")]
+    private static partial void TransportHostRejected(ILogger logger, string host);
 }

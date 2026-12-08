@@ -85,10 +85,10 @@ Remove-Item Env:RAG_ACCESS_TOKEN
    Confirmar no dia como a Vercel ativa o Container Runtime (beta) para `Dockerfile.vercel`.
 2. Environment Variables (Production): copiar `deploy/vercel-api-agente.env.example`, preencher e
    marcar como Sensitive: `KnowledgeMcp__BearerToken` (token do agente-para-rag),
-   `Llm__ApiKey`, `AgentData__ConnectionString` (`agente_application`). Primeira vez:
-   `Transport__TrustedNetworks__0=10.0.0.0/8` + `Logging__LogLevel__Microsoft.AspNetCore.HttpOverrides=Debug`
-   (a Api.Agente ainda não tem o log `Transport rejected`; o remetente aparece como "Unknown proxy").
-   No Render o remetente foi `127.0.0.1`; se a Vercel também usar loopback, trocar por `Transport__TrustedProxies__0=127.0.0.1`.
+   `Llm__ApiKey`, `AgentData__ConnectionString` (`agente_application`). Primeira vez, provisório:
+   `Transport__TrustedProxies__0=127.0.0.1` (o que valeu no Render) e `Transport__TrustedNetworks__0=10.0.0.0/8`.
+   Se vier 403 `TRANSPORT_DENIED`, procurar nos logs `Transport rejected` (remetente ou host recusado) e manter
+   só a entrada que casar com o remetente observado.
 3. Deploy. Verificação: `GET https://<PROJETO>.vercel.app/health/live` → **200**;
    `POST /api/v1/analises` sem token → **401**.
 
